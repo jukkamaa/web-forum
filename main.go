@@ -44,6 +44,8 @@ func main() {
 	router.LoadHTMLGlob("templates/*")
 
 	router.GET("/", handlers.ListNotes(db))
+	router.GET("/register", handlers.ShowRegisterPage)
+	router.POST("/register", handlers.RegisterUser(db))
 	router.GET("/create", handlers.ShowCreateNotePage)
 	router.POST("/create", handlers.CreateNote(db))
 	router.POST("/notes/:id/delete", handlers.DeleteNote(db))
