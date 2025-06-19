@@ -7,7 +7,6 @@ import (
 	"lions/handlers"
 
 	"github.com/gin-gonic/gin"
-	_ "github.com/mattn/go-sqlite3"
 )
 
 var db *sql.DB
@@ -19,6 +18,7 @@ func initDB() {
 		log.Fatal(err)
 	}
 
+	// Create notes table
 	createTableQuery := `CREATE TABLE IF NOT EXISTS notes (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		title TEXT NOT NULL,
@@ -28,6 +28,32 @@ func initDB() {
 	);`
 
 	_, err = db.Exec(createTableQuery)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Create users table
+	usersTableQuery := `CREATE TABLE IF NOT EXISTS users (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		email TEXT NOT NULL UNIQUE,
+		username TEXT NOT NULL UNIQUE,
+		password_hash TEXT NOT NULL
+	);`
+
+	_, err = db.Exec(usersTableQuery)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Create sessions table
+	sessionsTableQuery := `CREATE TABLE IF NOT EXISTS sessions (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	user_id INTEGER NOT NULL,
+	session_token TEXT NOT NULL UNIQUE,
+	created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+	);`
+
+	_, err = db.Exec(sessionsTableQuery)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -44,7 +70,7 @@ func main() {
 	router.LoadHTMLGlob("templates/*")
 
 	router.GET("/", handlers.ListNotes(db))
-	router.GET("/register", handlers.ShowRegisterPage)
+	router.GET("/register", handlers.ShowRegisterUserPage)
 	router.POST("/register", handlers.RegisterUser(db))
 	router.GET("/create", handlers.ShowCreateNotePage)
 	router.POST("/create", handlers.CreateNote(db))

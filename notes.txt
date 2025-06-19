@@ -2,9 +2,9 @@
 | -------------------- | --------------------------- | ------- | --------------------------------- |
 | `/`                  | Landing / main forum page   | yes      | Show posts and categories         |
 | `/register`          | Registration form           | yes      | Only shown to non-logged-in users |
-| `/login`             | Login form                  | yes      |  Only shown to non-logged-in users |
-| `/logout`            | Log out the session         | no      | POST route for logging out        |
-| `/create`            | Create a post               | no      | Show only to logged-in users      |
+| `/login`             | Login form                  | yes      |  Only shown to non-logged-in users|
+| `/logout`            | Log out the session         | no       | POST route for logging out        |
+| `/create`            | Create a post               | no       | Show only to logged-in users      |
 | `/posts/:id`         | View single post + comments | yes      | Everyone can view                 |
 | `/profile/:username` | User’s posts and info       | yes   | user  can view their own 
 

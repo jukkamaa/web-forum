@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Register - Literary Lions Forum</title>
+    <link rel="stylesheet" href="Frontend/css/register.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Register for the Literary Lions Forum</h1>
+
+        {{ if .flash }}
+            <div class="flash-message">{{ .flash }}</div>
+        {{ end }}
+
+        <form action="/register" method="POST" class="register-form">
+            <label for="email">Email:</label>
+            <input type="email" name="email" id="email" required>
+
+            <label for="username">Username:</label>
+            <input type="text" name="username" id="username" required>
+
+            <label for="password">Password:</label>
+            <input type="password" name="password" id="password" required>
+
+            <button type="submit">Register</button>
+        </form>
+
+        <p class="login-link">Already have an account? <a href="/login">Log in here</a>.</p>
+    </div>
+</body>
+</html>
