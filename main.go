@@ -7,6 +7,7 @@ import (
 	"lions/handlers"
 
 	"github.com/gin-gonic/gin"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 var db *sql.DB
@@ -67,7 +68,7 @@ func main() {
 	router.Static("/js", "./Frontend/js")
 	router.Static("/assets", "./Frontend/assets")
 
-	router.LoadHTMLGlob("templates/*")
+	router.LoadHTMLGlob("Frontend/html/*")
 
 	router.GET("/", handlers.ListNotes(db))
 	router.GET("/register", handlers.ShowRegisterUserPage)
