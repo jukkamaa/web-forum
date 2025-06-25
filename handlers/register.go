@@ -9,12 +9,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type Login struct {
-	HashingPassword string
-	SessionToken    string
-	CSRFToken       string
-}
-
 func ShowRegisterUserPage(c *gin.Context) {
 	c.HTML(http.StatusOK, "register.html", nil)
 }
