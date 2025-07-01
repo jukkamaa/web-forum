@@ -1,32 +1,32 @@
 <nav class="sidebar offcanvas offcanvas-start" tabindex="-1" id="sidebar">
     <div class="offcanvas-header">
+        <h5 class="offcanvas-title">Menu</h5>
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
     </div>
-    
-    <div class="offcanvas-body p-0">
+    <div class="offcanvas-body">
         <!-- Main Navigation -->
-        <div class="sidebar-section">
+        <div class="mb-4">
             <ul class="nav nav-pills flex-column">
-                <li class="nav-item">
-                    <a class="nav-link active d-flex align-items-center" href="/">
+                <li class="nav-item mb-1">
+                    <a class="nav-link text-light d-flex align-items-center" href="/">
                         <i class="bi bi-house me-2"></i>
                         Home
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link d-flex align-items-center" href="/popular">
+                <li class="nav-item mb-1">
+                    <a class="nav-link text-light d-flex align-items-center" href="/popular">
                         <i class="bi bi-trending-up me-2"></i>
                         Popular
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link d-flex align-items-center" href="/compose">
+                <li class="nav-item mb-1">
+                    <a class="nav-link text-light d-flex align-items-center" href="/compose">
                         <i class="bi bi-pencil me-2"></i>
                         Compose
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link d-flex align-items-center" href="/all">
+                <li class="nav-item mb-1">
+                    <a class="nav-link text-light d-flex align-items-center" href="/all">
                         <i class="bi bi-grid me-2"></i>
                         All
                     </a>
@@ -34,84 +34,72 @@
             </ul>
         </div>
 
-        <!-- Discussions Section (Expanded by default) -->
-        <div class="sidebar-section">
-            <button class="btn btn-link text-muted text-uppercase fw-bold w-100 text-start p-3" 
-                    data-bs-toggle="collapse" data-bs-target="#discussions" aria-expanded="true">
-                Discussions
-                <i class="bi bi-chevron-up float-end"></i>
-            </button>
-            <div class="collapse show" id="discussions">
-                <ul class="nav nav-pills flex-column">
-                    <li class="nav-item">
-                        <a class="nav-link d-flex align-items-center" href="/discussions/new-books">
-                            <span class="me-2">#</span>
-                            New Books
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link d-flex align-items-center" href="/discussions/adaptations">
-                            <span class="me-2">#</span>
-                            Adaptations
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link d-flex align-items-center" href="/discussions/reviews">
-                            <span class="me-2">#</span>
-                            Reviews
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link d-flex align-items-center" href="/discussions/bookmarks">
-                            <span class="me-2">#</span>
-                            Bookmarks
-                        </a>
-                    </li>
-                </ul>
-            </div>
+        <!-- Discussions Section (Always visible) -->
+        <div class="mb-4">
+            <h6 class="text-muted text-uppercase fw-bold mb-2 px-2">Discussions</h6>
+            <ul class="nav nav-pills flex-column">
+                <li class="nav-item mb-1">
+                    <a class="nav-link text-light d-flex align-items-center" href="/discussions/new-books">
+                        <span class="me-2">#</span>
+                        New Books
+                    </a>
+                </li>
+                <li class="nav-item mb-1">
+                    <a class="nav-link text-light d-flex align-items-center" href="/discussions/adaptations">
+                        <span class="me-2">#</span>
+                        Adaptations
+                    </a>
+                </li>
+                <li class="nav-item mb-1">
+                    <a class="nav-link text-light d-flex align-items-center" href="/discussions/reviews">
+                        <span class="me-2">#</span>
+                        Reviews
+                    </a>
+                </li>
+                <li class="nav-item mb-1">
+                    <a class="nav-link text-light d-flex align-items-center" href="/discussions/bookmarks">
+                        <span class="me-2">#</span>
+                        Bookmarks
+                    </a>
+                </li>
+            </ul>
         </div>
 
-        <!-- Categories Section (Expanded by default) -->
-        <div class="sidebar-section">
-            <button class="btn btn-link text-muted text-uppercase fw-bold w-100 text-start p-3" 
-                    data-bs-toggle="collapse" data-bs-target="#categories" aria-expanded="true">
-                Categories
-                <i class="bi bi-chevron-up float-end"></i>
-            </button>
-            <div class="collapse show" id="categories">
-                <ul class="nav nav-pills flex-column">
-                    <li class="nav-item">
-                        <a class="nav-link d-flex align-items-center" href="/categories/thrillers">
-                            <span class="badge bg-secondary rounded-circle me-2">•</span>
-                            Thrillers
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link d-flex align-items-center" href="/categories/comedy-sitcoms">
-                            <span class="badge bg-secondary rounded-circle me-2">•</span>
-                            Comedy & Sitcoms
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link d-flex align-items-center" href="/categories/scifi">
-                            <span class="badge bg-secondary rounded-circle me-2">•</span>
-                            Sci-Fi
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link d-flex align-items-center" href="/categories/crime-truecrime">
-                            <span class="badge bg-secondary rounded-circle me-2">•</span>
-                            Crime & True Crime
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link d-flex align-items-center" href="/categories/classic">
-                            <span class="badge bg-secondary rounded-circle me-2">•</span>
-                            Classic
-                        </a>
-                    </li>
-                </ul>
-            </div>
+        <!-- Categories Section (Always visible) -->
+        <div class="mb-4">
+            <h6 class="text-muted text-uppercase fw-bold mb-2 px-2">Categories</h6>
+            <ul class="nav nav-pills flex-column">
+                <li class="nav-item mb-1">
+                    <a class="nav-link text-light d-flex align-items-center" href="/categories/thrillers">
+                        <span class="badge bg-secondary rounded-circle me-2">•</span>
+                        Thrillers
+                    </a>
+                </li>
+                <li class="nav-item mb-1">
+                    <a class="nav-link text-light d-flex align-items-center" href="/categories/comedy-sitcoms">
+                        <span class="badge bg-secondary rounded-circle me-2">•</span>
+                        Comedy & Sitcoms
+                    </a>
+                </li>
+                <li class="nav-item mb-1">
+                    <a class="nav-link text-light d-flex align-items-center" href="/categories/scifi">
+                        <span class="badge bg-secondary rounded-circle me-2">•</span>
+                        Sci-Fi
+                    </a>
+                </li>
+                <li class="nav-item mb-1">
+                    <a class="nav-link text-light d-flex align-items-center" href="/categories/crime-truecrime">
+                        <span class="badge bg-secondary rounded-circle me-2">•</span>
+                        Crime & True Crime
+                    </a>
+                </li>
+                <li class="nav-item mb-1">
+                    <a class="nav-link text-light d-flex align-items-center" href="/categories/classic">
+                        <span class="badge bg-secondary rounded-circle me-2">•</span>
+                        Classic
+                    </a>
+                </li>
+            </ul>
         </div>
     </div>
 </nav>

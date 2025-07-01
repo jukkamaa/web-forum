@@ -2,22 +2,132 @@
 <html lang="en">
     {{ template "head.html" . }}
 
-<body >
+<body>
     {{ template "header.html" . }}
     {{ template "sidebar.html" . }}
 
     <div class="page-container">
-        <button class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#sidebar" >
-            <img src="/assets/side-nav.png" id="side-nav-icon"></button>
+        <button class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
+            <img src="/assets/side-nav.png" id="side-nav-icon">
         </button>
         
-       
+        <div class="search-container p-4">
+            <h1 class="mb-4">Search</h1>
+            
+            <!-- Main Search Bar -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <input type="text" class="form-control form-control-lg" placeholder="Search">
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select form-select-lg">
+                        <option>Topics/posts</option>
+                        <option>Users</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-info btn-lg w-100">
+                        <i class="bi bi-search me-2"></i>Search
+                    </button>
+                </div>
+            </div>
+
+            <!-- Advanced Filters Toggle -->
+            <div class="mb-4">
+                <button class="btn btn-link text-decoration-none p-0" data-bs-toggle="collapse" data-bs-target="#advancedFilters">
+                    <i class="bi bi-caret-down-fill me-2"></i>Advanced filters
+                </button>
+            </div>
+
+            <!-- Advanced Filters Section -->
+            <div class="collapse" id="advancedFilters">
+                <div class="row">
+                    <!-- Left Column -->
+                    <div class="col-md-6">
+                        <!-- Categorized Section -->
+                        <div class="mb-4">
+                            <label class="form-label text-muted text-uppercase fw-bold">Categorized</label>
+                            <select class="form-select">
+                                <option>All categories</option>
+                                <option>Thrillers</option>
+                                <option>Comedy & Sitcoms</option>
+                                <option>Sci-Fi</option>
+                                <option>Crime & True Crime</option>
+                                <option>Classic</option>
+                            </select>
+                        </div>
+
+                        <!-- Tagged Section -->
+                        <div class="mb-4">
+                            <label class="form-label text-muted text-uppercase fw-bold">Tagged</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" placeholder="Select..." readonly>
+                                <button class="btn btn-outline-secondary" type="button">
+                                    <i class="bi bi-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Only return topics/posts Section -->
+                        <div class="mb-4">
+                            <label class="form-label text-muted text-uppercase fw-bold">Only return topics/posts...</label>
+                            <select class="form-select">
+                                <option>any</option>
+                                <option>with images</option>
+                                <option>with videos</option>
+                                <option>with links</option>
+                                <option>that are pinned</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Right Column -->
+                    <div class="col-md-6">
+                        <!-- Where topics Section -->
+                        <div class="mb-4">
+                            <label class="form-label text-muted text-uppercase fw-bold">Where topics</label>
+                            <select class="form-select">
+                                <option>any</option>
+                                <option>title contains</option>
+                                <option>content contains</option>
+                                <option>author is</option>
+                            </select>
+                        </div>
+
+                        <!-- Posted by Section -->
+                        <div class="mb-4">
+                            <label class="form-label text-muted text-uppercase fw-bold">Posted by</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" placeholder="Select..." readonly>
+                                <button class="btn btn-outline-secondary" type="button">
+                                    <i class="bi bi-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Posted Section -->
+                        <div class="mb-4">
+                            <label class="form-label text-muted text-uppercase fw-bold">Posted</label>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <select class="form-select">
+                                        <option>before</option>
+                                        <option>after</option>
+                                        <option>on</option>
+                                        <option>between</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-8">
+                                    <input type="date" class="form-control" placeholder="dd.mm.yyyy">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
-      
-            
     {{ template "footer.html" }}
-
-    
 </body>
 </html>

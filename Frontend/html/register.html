@@ -2,14 +2,15 @@
 <html lang="en">
     {{ template "head.html" . }}
 
-<body >
+<body>
     {{ template "header.html" . }}
     {{ template "sidebar.html" . }}
 
     <div class="page-container">
-        <button class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#sidebar" >
-            <img src="/assets/side-nav.png" id="side-nav-icon"></button>
+        <button class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
+            <img src="/assets/side-nav.png" id="side-nav-icon">
         </button>
+        
         <div class="register-container">
             <h1>Register</h1>
 
@@ -32,13 +33,8 @@
     
             <p class="login-link">Already have an account? <a href="/login">Log in here</a>.</p>
         </div>
-       
     </div>
 
-      
-            
     {{ template "footer.html" }}
-
-    
 </body>
 </html>
