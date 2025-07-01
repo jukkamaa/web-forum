@@ -6,18 +6,33 @@
                 <img src="/assets/logo.png" id="logo">
                 <p class="name">Lions</p>
             </div>
+            <div class="search-bar">
+                <img src="/assets/search.png" id="search-icon">
+                <input type="text" placeholder="Search">
+                <img src="/assets/filter.png" id="filter-icon">
+            </div>
             <div class="nav">
                 <nav>
                     <ul>
-                        <li><a href="/">Home</a></li>
-                        
+                        <li><a href="/"><img src="/assets/noti.png" id="noti-icon"></a></li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <img src="/assets/profile.png" id="profile-icon">
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+                                <li><a class="dropdown-item" href="/profile">My Profile</a></li>
+                                <li><a class="dropdown-item" href="/settings">Settings</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="/logout">Logout</a></li>
+                            </ul>
+                        </li>
                     </ul>
                 </nav>
             </div>
         </div>
     </div>
     
-    <input type="checkbox" id="menu-toggle" class="menu-toggle">
+    <!-- <input type="checkbox" id="menu-toggle" class="menu-toggle">
     
     <div class="mobile-header">
         <div class="row">
@@ -31,11 +46,13 @@
                 </label>
             </div>
         </div>
-    </div>
+    </div> -->
     
-    <!-- Menu items after the checkbox -->
+    <!-- Menu items after the checkbox 
     <div class="menu-items">
         <a href="/">Home</a>
         
     </div>
+    -->
+    
 </header>

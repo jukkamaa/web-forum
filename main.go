@@ -85,3 +85,18 @@ func main() {
 		log.Fatalf("Error starting server: %s", err)
 	}
 }
+
+/**unc ListNotes(db *sql.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// ... your existing code ...
+
+		// Get user from session (you'll need to implement this)
+		user := getUserFromSession(c) // This function needs to be created
+
+		c.HTML(http.StatusOK, "home.html", gin.H{
+			"Notes": notes,
+			"user":  user, // Pass user to template
+		})
+	}
+}
+**/
