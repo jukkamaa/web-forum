@@ -1,32 +1,44 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Register - Literary Lions Forum</title>
-    <link rel="stylesheet" href="Frontend/css/register.css">
-</head>
-<body>
-    <div class="container">
-        <h1>Register for the Literary Lions Forum</h1>
+    {{ template "head.html" . }}
 
-        {{ if .flash }}
-            <div class="flash-message">{{ .flash }}</div>
-        {{ end }}
+<body >
+    {{ template "header.html" . }}
+    {{ template "sidebar.html" . }}
 
-        <form action="/register" method="POST" class="register-form">
-            <label for="email">Email:</label>
-            <input type="email" name="email" id="email" required>
+    <div class="page-container">
+        <button class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#sidebar" >
+            <img src="/assets/side-nav.png" id="side-nav-icon"></button>
+        </button>
+        <div class="register-container">
+            <h1>Register</h1>
 
-            <label for="username">Username:</label>
-            <input type="text" name="username" id="username" required>
-
-            <label for="password">Password:</label>
-            <input type="password" name="password" id="password" required>
-
-            <button type="submit">Register</button>
-        </form>
-
-        <p class="login-link">Already have an account? <a href="/login">Log in here</a>.</p>
+            {{ if .flash }}
+                <div class="flash-message">{{ .flash }}</div>
+            {{ end }}
+    
+            <form action="/register" method="POST" class="register-form">
+                <label for="email">Email:</label>
+                <input type="email" name="email" id="email" required>
+    
+                <label for="username">Username:</label>
+                <input type="text" name="username" id="username" required>
+    
+                <label for="password">Password:</label>
+                <input type="password" name="password" id="password" required>
+    
+                <button type="submit">Register</button>
+            </form>
+    
+            <p class="login-link">Already have an account? <a href="/login">Log in here</a>.</p>
+        </div>
+       
     </div>
+
+      
+            
+    {{ template "footer.html" }}
+
+    
 </body>
 </html>

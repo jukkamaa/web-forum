@@ -16,15 +16,21 @@
                     <ul>
                         <li><a href="/"><img src="/assets/noti.png" id="noti-icon"></a></li>
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <img src="/assets/profile.png" id="profile-icon">
-                            </a>
-                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
-                                <li><a class="dropdown-item" href="/profile">My Profile</a></li>
-                                <li><a class="dropdown-item" href="/settings">Settings</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="/logout">Logout</a></li>
-                            </ul>
+                            {{ if .user }}
+                                <!-- Show profile dropdown when logged in -->
+                                <a class="nav-link dropdown-toggle" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <img src="/assets/profile.png" id="profile-icon">
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+                                    <li><a class="dropdown-item" href="/profile">My Profile</a></li>
+                                    <li><a class="dropdown-item" href="/settings">Settings</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" href="/logout">Logout</a></li>
+                                </ul>
+                            {{ else }}
+                                <!-- Show single login/signup link when logged out -->
+                                <li><a href="/login">Login/Signup</a></li>
+                            {{ end }}
                         </li>
                     </ul>
                 </nav>
