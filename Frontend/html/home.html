@@ -10,12 +10,57 @@
         <button class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
             <img src="/assets/side-nav.png" id="side-nav-icon">
         </button>
+
+        <div class="home-container">
+            <div class="filter-buttons d-flex gap-2 mb-3">
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                        categories ▶
+                    </button>
+                    <ul class="dropdown-menu">
+                        {{ range .categories }}
+                        <li><a class="dropdown-item" href="/categories/{{ . | urlquery }}">
+                            <span class="badge bg-secondary rounded-circle me-2">•</span>{{ . }}
+                        </a></li>
+                        {{ end }}
+                    </ul>
+                </div>
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                        discussions ▶
+                    </button>
+                </div>
+                <button class="btn btn-link">Latest</button>
+                <button class="btn btn-link">Top</button>
+            </div>
+
+            <div class="post-container">
+                <div class="post-header">
+                    <p>Topic</p>
+                    <p>Replies</p>
+                    <p>Activity</p>
+                </div>
+                <div class="post-content">
+                    <div class="post-content col1">
+                        <img src="/assets/profile.png" id="profile-icon">
+                    </div>
+                    <div class="post-content col2">
+                        <h5>{{ .PostTitle }}</h5>
+                        <p>Created by {{ .username }} | Category: {{ .Category }}</p>
+                        <p>{{ .PostContent }}</p>
+                    </div>
+                    <div class="post-content col3">
+                        <p>{{ .number_of_replies }}</p>
+                    </div>
+                    <div class="post-content col4">
+                        <p>{{ .last_activity }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
-      
-            
     {{ template "footer.html" }}
 
-    
 </body>
 </html>

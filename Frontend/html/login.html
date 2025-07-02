@@ -11,14 +11,14 @@
             <img src="/assets/side-nav.png" id="side-nav-icon">
         </button>
         
-        <div class="register-container">
+        <div class="login-container">
             <h1>Login</h1>
 
             {{ if .flash }}
                 <div class="flash-message">{{ .flash }}</div>
             {{ end }}
     
-            <form action="/login" method="POST" class="register-form">
+            <form action="/login" method="POST" class="login-form">
                 <label for="email">Email:</label>
                 <input type="email" name="email" id="email" required>
     

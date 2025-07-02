@@ -37,69 +37,35 @@
         <!-- Discussions Section (Always visible) -->
         <div class="mb-4">
             <h6 class="text-muted text-uppercase fw-bold mb-2 px-2">Discussions</h6>
-            <ul class="nav nav-pills flex-column">
-                <li class="nav-item mb-1">
-                    <a class="nav-link text-light d-flex align-items-center" href="/discussions/new-books">
-                        <span class="me-2">#</span>
-                        New Books
-                    </a>
-                </li>
-                <li class="nav-item mb-1">
-                    <a class="nav-link text-light d-flex align-items-center" href="/discussions/adaptations">
-                        <span class="me-2">#</span>
-                        Adaptations
-                    </a>
-                </li>
-                <li class="nav-item mb-1">
-                    <a class="nav-link text-light d-flex align-items-center" href="/discussions/reviews">
-                        <span class="me-2">#</span>
-                        Reviews
-                    </a>
-                </li>
-                <li class="nav-item mb-1">
-                    <a class="nav-link text-light d-flex align-items-center" href="/discussions/bookmarks">
-                        <span class="me-2">#</span>
-                        Bookmarks
-                    </a>
-                </li>
-            </ul>
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                    discussions ▶
+                </button>
+                <ul class="dropdown-menu">
+                    {{ range .discussions }}
+                    <li><a class="dropdown-item" href="/discussions/{{ .slug }}">
+                        <span class="me-2">#</span>{{ .name }}
+                    </a></li>
+                    {{ end }}
+                </ul>
+            </div>
         </div>
 
         <!-- Categories Section (Always visible) -->
         <div class="mb-4">
             <h6 class="text-muted text-uppercase fw-bold mb-2 px-2">Categories</h6>
-            <ul class="nav nav-pills flex-column">
-                <li class="nav-item mb-1">
-                    <a class="nav-link text-light d-flex align-items-center" href="/categories/thrillers">
-                        <span class="badge bg-secondary rounded-circle me-2">•</span>
-                        Thrillers
-                    </a>
-                </li>
-                <li class="nav-item mb-1">
-                    <a class="nav-link text-light d-flex align-items-center" href="/categories/comedy-sitcoms">
-                        <span class="badge bg-secondary rounded-circle me-2">•</span>
-                        Comedy & Sitcoms
-                    </a>
-                </li>
-                <li class="nav-item mb-1">
-                    <a class="nav-link text-light d-flex align-items-center" href="/categories/scifi">
-                        <span class="badge bg-secondary rounded-circle me-2">•</span>
-                        Sci-Fi
-                    </a>
-                </li>
-                <li class="nav-item mb-1">
-                    <a class="nav-link text-light d-flex align-items-center" href="/categories/crime-truecrime">
-                        <span class="badge bg-secondary rounded-circle me-2">•</span>
-                        Crime & True Crime
-                    </a>
-                </li>
-                <li class="nav-item mb-1">
-                    <a class="nav-link text-light d-flex align-items-center" href="/categories/classic">
-                        <span class="badge bg-secondary rounded-circle me-2">•</span>
-                        Classic
-                    </a>
-                </li>
-            </ul>
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                    categories ▶
+                </button>
+                <ul class="dropdown-menu">
+                    {{ range .categories }}
+                    <li><a class="dropdown-item" href="/categories/{{ .slug }}">
+                        <span class="badge bg-secondary rounded-circle me-2">•</span>{{ .name }}
+                    </a></li>
+                    {{ end }}
+                </ul>
+            </div>
         </div>
     </div>
 </nav>
