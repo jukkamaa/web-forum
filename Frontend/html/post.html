@@ -10,27 +10,78 @@
         <button class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
             <img src="/assets/side-nav.png" id="side-nav-icon">
         </button>
+        <div class="breadcrumbs">
+            <a href="/">Caterories</a>
+            <a href="/category/{{ .Category }}">{{ .Category }}</a>
+            <p>{{ .PostTitle }}</p>
+        </div>
         
         <div class="view-post-container">
-            <div class="post-header">
-                <h1>{{ .PostTitle }}</h1>
-                <p>{{ .Category }} community</p>
-                <hr>
+            <div class="op-post">
+                <div class="post-header">
+                    <p class="tags-highlight">{{ .tags }}</p>
+                    <h1>{{ .PostTitle }}</h1>
+                    <p>{{ .replies }} replies | {{ .likes }} likes | {{ .latest_update_time }} ago</p>
+                    <hr>
+                </div>
+                <div class="post-content">
+                    <div class="post-content col1">
+                        <img src="{{ .ProfilePicture }}" id="profile-icon" class="profile-img">
+                    </div>
+                    <div class="post-content col2">
+                        <div class="post-content-row1">
+                            <h5>{{ .username }}</h5>
+                            <p>{{ .days_ago }}</p>
+                        </div>
+                        <div class="post-content-row2">
+                            <p>{{ .PostContent }}</p>
+                        </div>
+                        <div class="post-content-row3">
+                            <p><a href="/assets/like.png" id="like-icon">
+                                <img src="/assets/like.png" id="like-icon"></a>
+                                {{ .likes }}likes
+                            </p>
+
+                            <a href="#replay">reply</a>
+                            
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="post-content">
-                <div class="post-content col1">
-                    <img src="{{ .ProfilePicture }}" id="profile-icon" class="profile-img">
+            <div class="replies-container">
+                <div class="replies-header">
+                    <p>{{ .replies }} replies</p>
                 </div>
-                <div class="post-content col2">
-                    <div class="post-content-row1">
-                        <h5>{{ .username }}</h5>
-                        <p>{{ .days_ago }}</p>
+                <div class="post-content">
+                    <div class="post-content col1">
+                        <img src="{{ .ProfilePicture }}" id="profile-icon" class="profile-img">
                     </div>
-                    <div class="post-content-row2">
-                        <p>{{ .PostContent }} ...read more</p>
+                    <div class="post-content col2">
+                        <div class="post-content-row1">
+                            <h5>{{ .username }}</h5>
+                            <p>{{ .days_ago }}</p>
+                        </div>
+                        <div class="post-content-row2">
+                            <p>{{ .PostContent }}</p>
+                        </div>
+                        <div class="post-content-row3">
+                            <p><a href="/assets/like.png" id="like-icon">
+                                <img src="/assets/like.png" id="like-icon"></a>
+                                {{ .likes }}likes
+                            </p>
+
+                            <a href="#replay">reply</a>
+                            
+                        </div>
                     </div>
-                    <div class="post-content-row"></div>
                 </div>
+            </div>
+            <div class="reply-form">
+                <h2>Reply</h2>
+                <form action="/reply" method="POST">
+                    <textarea name="reply" id="reply" placeholder="Reply to the post"></textarea>
+                    <button type="submit" class="btn btn-dark btn-lg px-4">Reply</button>
+                </form>
             </div>
         </div>
     </div>
