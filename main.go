@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"log"
 
-	"lions/handlers"
+	"literary-lions/handlers"
 
 	"github.com/gin-gonic/gin"
 	_ "github.com/mattn/go-sqlite3"
@@ -34,6 +34,7 @@ func initDB() {
 	}
 
 	// Create users table
+
 	usersTableQuery := `CREATE TABLE IF NOT EXISTS users (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		email TEXT NOT NULL UNIQUE,
@@ -73,6 +74,9 @@ func main() {
 	router.GET("/", handlers.ListNotes(db))
 	router.GET("/register", handlers.ShowRegisterUserPage)
 	router.POST("/register", handlers.RegisterUser(db))
+	router.GET("/login", handlers.ShowLoginPage)
+	router.POST("/login", handlers.LoginUser(db))
+	router.GET("/logout", handlers.LogoutUser(db))
 	router.GET("/create", handlers.ShowCreateNotePage)
 	router.POST("/create", handlers.CreateNote(db))
 	router.POST("/notes/:id/delete", handlers.DeleteNote(db))

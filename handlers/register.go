@@ -4,6 +4,11 @@ import (
 	"database/sql"
 	"net/http"
 	"strings"
+	"time"
+
+	"literary-lions/cookiejar"
+
+	"github.com/google/uuid"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -15,7 +20,6 @@ func ShowRegisterUserPage(c *gin.Context) {
 
 func RegisterUser(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// 1. Get form input
 		email := strings.TrimSpace(c.PostForm("email"))
 		username := strings.TrimSpace(c.PostForm("username"))
 		password := c.PostForm("password")
@@ -25,7 +29,7 @@ func RegisterUser(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
-		// 2. Check if user exists
+		// Check for duplicates
 		var count int
 		err := db.QueryRow("SELECT COUNT(*) FROM users WHERE email = ? OR username = ?", email, username).Scan(&count)
 		if err != nil {
@@ -37,22 +41,39 @@ func RegisterUser(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
-		// 3. Hash password
+		// Hash password
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 		if err != nil {
 			c.String(http.StatusInternalServerError, "Could not hash password.")
 			return
 		}
 
-		// 4. Insert user
-		_, err = db.Exec("INSERT INTO users (email, username, password_hash) VALUES (?, ?, ?)", email, username, hashedPassword)
+		// Insert user into database
+		result, err := db.Exec("INSERT INTO users (email, username, password_hash) VALUES (?, ?, ?)",
+			email, username, hashedPassword)
 		if err != nil {
 			c.String(http.StatusInternalServerError, "Failed to create user.")
 			return
 		}
 
-		// Redirect to home
-		c.Redirect(http.StatusFound, "/")
+		userID, _ := result.LastInsertId()
+
+		// Create session token
+		sessionToken := uuid.NewString()
+
+		// Store session in DB
+		_, err = db.Exec("INSERT INTO sessions (user_id, session_token, created_at) VALUES (?, ?, ?)",
+			userID, sessionToken, time.Now())
+		if err != nil {
+			c.String(http.StatusInternalServerError, "Failed to create session.")
+			return
+		}
+
+		// Set session cookie using your cookiejar
+		cookiejar.SetSessionCookie(c, sessionToken)
+
+		// Redirect to logged-in page
+		c.Redirect(http.StatusFound, "/notes")
 	}
 }
 

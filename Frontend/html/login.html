@@ -13,10 +13,6 @@
         
         <div class="login-container">
             <h1>Login</h1>
-
-            {{ if .flash }}
-                <div class="flash-message">{{ .flash }}</div>
-            {{ end }}
     
             <form action="/login" method="POST" class="login-form">
                 <label for="email">Email:</label>
