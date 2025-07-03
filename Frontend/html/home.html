@@ -29,6 +29,13 @@
                     <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
                         discussions ▶
                     </button>
+                    <ul class="dropdown-menu">
+                        {{ range .discussions }}
+                        <li><a class="dropdown-item" href="/discussions/{{ . | urlquery }}">
+                            <span class="badge bg-secondary rounded-circle me-2">•</span>{{ . }}
+                        </a></li>
+                        {{ end }}
+                    </ul>
                 </div>
                 <button class="btn btn-link">Latest</button>
                 <button class="btn btn-link">Top</button>
@@ -47,7 +54,7 @@
                     <div class="post-content col2">
                         <h5>{{ .PostTitle }}</h5>
                         <p>Created by {{ .username }} | Category: {{ .Category }}</p>
-                        <p>{{ .PostContent }}</p>
+                        <p>{{ .PostContent }} ...read more</p> 
                     </div>
                     <div class="post-content col3">
                         <p>{{ .number_of_replies }}</p>

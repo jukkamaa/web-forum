@@ -66,7 +66,6 @@ func main() {
 	router := gin.Default()
 
 	router.Static("/css", "./Frontend/css")
-	router.Static("/js", "./Frontend/js")
 	router.Static("/assets", "./Frontend/assets")
 
 	router.LoadHTMLGlob("Frontend/html/*")

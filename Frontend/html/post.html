@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+    {{ template "head.html" . }}
+
+<body>
+    {{ template "header.html" . }}
+    {{ template "sidebar.html" . }}
+
+    <div class="page-container">
+        <button class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
+            <img src="/assets/side-nav.png" id="side-nav-icon">
+        </button>
+        
+        <div class="view-post-container">
+            <div class="post-header">
+                <h1>{{ .PostTitle }}</h1>
+                <p>{{ .Category }} community</p>
+                <hr>
+            </div>
+            <div class="post-content">
+                <div class="post-content col1">
+                    <img src="{{ .ProfilePicture }}" id="profile-icon" class="profile-img">
+                </div>
+                <div class="post-content col2">
+                    <div class="post-content-row1">
+                        <h5>{{ .username }}</h5>
+                        <p>{{ .days_ago }}</p>
+                    </div>
+                    <div class="post-content-row2">
+                        <p>{{ .PostContent }} ...read more</p>
+                    </div>
+                    <div class="post-content-row"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{ template "footer.html" }}
+</body>
+</html>
