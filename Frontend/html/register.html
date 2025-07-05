@@ -27,6 +27,21 @@
     
                 <label for="password">Password:</label>
                 <input type="password" name="password" id="password" required>
+
+                <div class="profile-upload-section mb-3">
+                    <label class="form-label">Profile Picture (Optional)</label>
+                    <div>
+                        <input type="file" 
+                               name="profile_picture" 
+                               id="profile_picture" 
+                               accept=".png,.jpg,.jpeg,.svg" 
+                               style="display: none;">
+                        
+                        <a href="#" onclick="document.getElementById('profile_picture').click(); return false;">
+                            <img src="/assets/add_icon.png" alt="Add profile picture" width="48" height="48">
+                        </a>
+                    </div>
+                </div>
     
                 <button type="submit">Register</button>
             </form>

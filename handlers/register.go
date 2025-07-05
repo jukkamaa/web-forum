@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"database/sql"
+	"fmt"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -48,9 +50,26 @@ func RegisterUser(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
-		// Insert user into database
-		result, err := db.Exec("INSERT INTO users (email, username, password_hash) VALUES (?, ?, ?)",
-			email, username, hashedPassword)
+		// Handle optional profile picture upload
+		var profilePicturePath string = "/assets/profiles/default_icon.png" // Default image
+
+		file, err := c.FormFile("profile_picture")
+		if err == nil && file != nil {
+			// File was uploaded
+			fileExt := filepath.Ext(file.Filename)
+			fileName := fmt.Sprintf("%s%s", username, fileExt)
+			uploadPath := fmt.Sprintf("./Frontend/assets/profiles/%s", fileName)
+
+			// Save the file
+			if err := c.SaveUploadedFile(file, uploadPath); err == nil {
+				profilePicturePath = fmt.Sprintf("/assets/profiles/%s", fileName)
+			}
+			// If save fails, we'll use default image
+		}
+
+		// Insert user into database (add profile_picture column)
+		result, err := db.Exec("INSERT INTO users (email, username, password_hash, profile_picture) VALUES (?, ?, ?, ?)",
+			email, username, hashedPassword, profilePicturePath)
 		if err != nil {
 			c.String(http.StatusInternalServerError, "Failed to create user.")
 			return

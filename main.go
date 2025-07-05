@@ -39,12 +39,20 @@ func initDB() {
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		email TEXT NOT NULL UNIQUE,
 		username TEXT NOT NULL UNIQUE,
-		password_hash TEXT NOT NULL
+		password_hash TEXT NOT NULL,
+		profile_picture TEXT DEFAULT '/assets/profiles/default_icon.png'
 	);`
 
 	_, err = db.Exec(usersTableQuery)
 	if err != nil {
 		log.Fatal(err)
+	}
+
+	// Add this to handle existing databases
+	_, err = db.Exec(`ALTER TABLE users ADD COLUMN profile_picture TEXT DEFAULT '/assets/profiles/default_icon.png'`)
+	if err != nil {
+		// Column might already exist, so we can ignore this error
+		log.Printf("Profile picture column might already exist: %v", err)
 	}
 
 	// Create sessions table
