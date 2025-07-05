@@ -6,21 +6,21 @@ html, body {
     margin: 0;
     display: flex;
     flex-direction: column;
-    
+    font-family: "Rubik", sans-serif;
 }
 html{
-    font-family: 'Work Sans', sans-serif;
+    letter-spacing: .1px;
     font-weight: 400;
-    background-color: rgb(249, 245, 238);
+    background-color: transparent;
 }
 .page-container {
     height: 100%;
-    background-color: transparent;
+    background-color: #5F6F52;
     position: relative;
     flex: 1;
     display: flex;
     flex-direction: column;
-    color: rgb(0, 0, 0);
+    color: white;
     max-width: 1155px;
     width: 100%;
     box-sizing: border-box;

@@ -3,31 +3,67 @@
     {{ template "head.html" . }}
 
 <body>
-    {{ template "header.html" . }}
-    {{ template "sidebar.html" . }}
 
     <div class="page-container">
-        <button class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
-            <img src="/assets/side-nav.png" id="side-nav-icon">
-        </button>
         
-        <div class="login-container">
-            <h1>Login</h1>
-    
-            <form action="/login" method="POST" class="login-form">
-                <label for="email">Email:</label>
-                <input type="email" name="email" id="email" required>
-    
-                <label for="password">Password:</label>
-                <input type="password" name="password" id="password" required>
-    
-                <button type="submit">Login</button>
-            </form>
-    
-            <p class="signup-link">Don't have an account? <a href="/register">Sign up here</a>.</p>
+        <div class="container-fluid d-flex justify-content-center align-items-center min-vh-100">
+            <div class="col-md-6 col-lg-4">
+                <div class="card shadow" style="border:none; background-color: #A9B388;">
+                    <div class="card-body p-5">
+                        <!-- Header -->
+                        <div class="text-center mb-3">
+                            <h2 class="mb-3 text-light" style="font-size: 30px">User Login</h2>
+                        </div>
+
+                        <!-- Error Message -->
+                        {{ if .Error }}
+                            <div class="alert alert-danger" role="alert">
+                                {{ .Error }}
+                            </div>
+                        {{ end }}
+
+                        <!-- Login Form -->
+                        <form action="/login" method="POST">
+                            <!-- Username/Email Field -->
+                            <div class="mb-3">
+                                <label for="email" class="form-label mb-2 text-light" style="font-size: 16px;">Username</label>
+                                <input type="text" 
+                                       name="email" 
+                                       id="email" 
+                                       class="form-control form-control-lg text-light" 
+                                       required
+                                       style="border-radius: 2px; box-shadow: none; border:none; background-color: #5F6F52; font-size: 16px; padding-top: 13px; padding-bottom: 15px;">
+                            </div>
+
+                            <!-- Password Field -->
+                            <div class="mb-3">
+                                <label for="password" class="form-label mb-2 text-light" style="font-size: 16px;">Password</label>
+                                <input type="password" 
+                                       name="password" 
+                                       id="password" 
+                                       class="form-control form-control-lg text-light" 
+                                       required
+                                       style="border-radius: 2px; box-shadow: none; border: none; background-color: #5F6F52; font-size: 16px; padding-top: 13px; padding-bottom: 15px;">
+                            </div>
+
+                            <!-- Login Button -->
+                            <div class="d-grid mb-4" style="margin-top: 2.25rem;">
+                                <button type="submit" 
+                                        class="btn btn-light btn-lg fw-semibold"
+                                        style="border-radius: 2px; padding: 15px; border: none; background-color: #ebe8d1; color: #5F6F52; font-size: 16px;">
+                                    Log in
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Sign up link -->
+                        <div class="text-center">
+                            <p class="mb-0 text-light" style="font-size: 14px; margin-top: 1.5rem;">Don't have an account? <a href="/register" class="text-primary text-decoration-none">Sign up here</a>.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
-
-    {{ template "footer.html" }}
 </body>
 </html>
