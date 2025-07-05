@@ -1,18 +1,17 @@
 * {
     box-sizing: border-box;
 }
+
 html, body {
     height: 100%;
     margin: 0;
     display: flex;
     flex-direction: column;
     font-family: "Rubik", sans-serif;
-}
-html{
     letter-spacing: .1px;
     font-weight: 400;
-    background-color: transparent;
 }
+
 .page-container {
     height: 100%;
     background-color: #5F6F52;
@@ -22,9 +21,67 @@ html{
     flex-direction: column;
     color: white;
     width: 100%;
-    box-sizing: border-box;
     z-index: 2;
     gap: 2rem;
     justify-content: center;
     align-items: center;
+}
+
+/* Filter Button Styles */
+.filter-btn {
+    background-color: transparent !important;
+    color: #FEFAE0 !important;
+    border: 1px solid #A9B388 !important;
+    border-radius: 6px !important;
+    transition: all 0.2s ease;
+}
+
+.filter-btn:hover {
+    background-color: #A9B388 !important;
+    color: #FEFAE0 !important;
+    border-color: #A9B388 !important;
+}
+
+.filter-btn.active-filter {
+    background-color: #A9B388 !important;
+    color: #FEFAE0 !important;
+    border: none !important;
+}
+
+.filter-btn.active-filter:hover {
+    background-color: #A9B388 !important;
+    color: #FEFAE0 !important;
+}
+
+/* Dropdown Styles */
+.custom-dropdown {
+    background-color: #5F6F52 !important;
+    border: 1px solid #A9B388 !important;
+}
+
+.custom-dropdown-item {
+    color: #E8E8E8 !important;
+    transition: all 0.2s ease;
+}
+
+.custom-dropdown-item:hover {
+    background-color: #A9B388 !important;
+    color: #FEFAE0 !important;
+}
+
+.custom-dropdown-item.reset-item {
+    color: #B99470 !important;
+}
+
+.custom-dropdown-item.reset-item:hover {
+    background-color: #A9B388 !important;
+    color: #FEFAE0 !important;
+}
+
+.bullet {
+    color: #B99470;
+}
+
+.custom-divider {
+    border-color: #A9B388 !important;
 }

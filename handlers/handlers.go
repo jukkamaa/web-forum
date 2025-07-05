@@ -42,7 +42,35 @@ func CreateNote(db *sql.DB) gin.HandlerFunc {
 
 func ListNotes(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		rows, err := db.Query("SELECT id, title, content, is_public, created_at FROM notes")
+		// Get filter parameters from query
+		filterType := c.DefaultQuery("filter", "latest")
+		category := c.DefaultQuery("category", "")
+
+		// Build SQL query based on filters
+		query := "SELECT id, title, content, is_public, created_at FROM notes WHERE 1=1"
+		args := []interface{}{}
+
+		// Add category filter if specified
+		if category != "" && category != "categories" {
+			query += " AND title LIKE ?"
+			args = append(args, "%"+category+"%")
+		}
+
+		// Add ordering based on filter type
+		switch filterType {
+		case "latest":
+			query += " ORDER BY created_at DESC"
+		case "top":
+			query += " ORDER BY id DESC" // You can modify this based on your ranking logic
+		case "liked":
+			query += " ORDER BY created_at DESC" // You can add liked functionality later
+		case "all":
+			query += " ORDER BY created_at DESC"
+		default:
+			query += " ORDER BY created_at DESC"
+		}
+
+		rows, err := db.Query(query, args...)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to retrieve post"})
 			return
@@ -59,8 +87,14 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 			notes = append(notes, note)
 		}
 
+		// Get unique categories from note titles (you can modify this logic)
+		categories := []string{"Technology", "Sports", "Music", "Art", "Gaming"}
+
 		c.HTML(http.StatusOK, "home.html", gin.H{
-			"Notes": notes,
+			"Notes":           notes,
+			"Categories":      categories,
+			"CurrentFilter":   filterType,
+			"CurrentCategory": category,
 		})
 	}
 }
