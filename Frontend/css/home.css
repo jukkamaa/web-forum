@@ -21,21 +21,10 @@ html{
     display: flex;
     flex-direction: column;
     color: white;
-    max-width: 1155px;
     width: 100%;
     box-sizing: border-box;
     z-index: 2;
     gap: 2rem;
     justify-content: center;
     align-items: center;
-}
-.breadcrumb {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    justify-content: center;
-    align-items: center;
-    background-color: rgb(249, 245, 238);
-    margin-top: 5rem;
-    padding: 2rem;
 }

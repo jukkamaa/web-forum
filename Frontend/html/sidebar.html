@@ -1,63 +1,62 @@
-<nav class="sidebar offcanvas offcanvas-start" tabindex="-1" id="sidebar">
-    <div class="offcanvas-header">
-        <h5 class="offcanvas-title">Menu</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"><img src="/assets/close.png" id="close-icon"></button>
+<nav class="sidebar offcanvas offcanvas-start" tabindex="-1" id="sidebar" style="background-color: #5F6F52; height: 70vh; top: 20vh; border-radius: 0 15px 15px 0;">
+    <div class="offcanvas-header" style="padding: 1rem 1.5rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);">
+        <h5 class="offcanvas-title text-light" style="font-weight: 600;">Menu</h5>
+        <button type="button" class="btn-close p-1" data-bs-dismiss="offcanvas" style="background: transparent; border: none;">
+            <img src="/assets/close.png" alt="Close" width="20" height="20">
+        </button>
     </div>
-    <div class="offcanvas-body">
+    <div class="offcanvas-body" style="padding: 1.5rem;">
         <!-- Main Navigation -->
         <div class="mb-4">
             <ul class="nav nav-pills flex-column">
-                <li class="nav-item mb-1">
-                    <a class="nav-link text-light d-flex align-items-center" href="/home">
-                        <i class="bi bi-house me-2"></i>
+                <li class="nav-item mb-2">
+                    <a class="nav-link text-light d-flex align-items-center py-2 px-3" href="/home" 
+                       style="border-radius: 8px; transition: background-color 0.2s;"
+                       onmouseover="this.style.backgroundColor='#A9B388'" 
+                       onmouseout="this.style.backgroundColor='transparent'">
+                        <img src="/assets/home.png" alt="Home" width="20" height="20" class="me-2">
                         Home
                     </a>
                 </li>
-                <li class="nav-item mb-1">
-                    <a class="nav-link text-light d-flex align-items-center" href="/Liked posts">
-                        <i class="bi bi-trending-up me-2"></i>
+                <li class="nav-item mb-2">
+                    <a class="nav-link text-light d-flex align-items-center py-2 px-3" href="/liked-posts"
+                       style="border-radius: 8px; transition: background-color 0.2s;"
+                       onmouseover="this.style.backgroundColor='#A9B388'" 
+                       onmouseout="this.style.backgroundColor='transparent'">
+                        <img src="/assets/liked.png" alt="Liked" width="20" height="20" class="me-2" style="opacity: 0.8;">
                         Liked posts
                     </a>
                 </li>
-                
-                <li class="nav-item mb-1">
-                    <a class="nav-link text-light d-flex align-items-center" href="/all">
-                        <i class="bi bi-grid me-2"></i>
+                <li class="nav-item mb-2">
+                    <a class="nav-link text-light d-flex align-items-center py-2 px-3" href="/all"
+                       style="border-radius: 8px; transition: background-color 0.2s;"
+                       onmouseover="this.style.backgroundColor='#A9B388'" 
+                       onmouseout="this.style.backgroundColor='transparent'">
+                        <img src="/assets/all.png" alt="All" width="20" height="20" class="me-2">
                         All
                     </a>
                 </li>
             </ul>
-        </div>
+        </div>        
 
-        <!-- Discussions Section (Always visible) -->
+        <!-- Categories Section -->
         <div class="mb-4">
-            <h6 class="text-muted text-uppercase fw-bold mb-2 px-2">Discussions</h6>
             <div class="dropdown">
-                <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
-                    discussions ▶
+                <button class="btn text-light dropdown-toggle w-100 text-start py-2 px-3" 
+                        data-bs-toggle="dropdown"
+                        style="background-color: transparent; border: none; border-radius: 8px;">
+                    Categories
                 </button>
-                <ul class="dropdown-menu">
-                    {{ range .discussions }}
-                    <li><a class="dropdown-item" href="/discussions/{{ .slug }}">
-                        <span class="me-2">#</span>{{ .name }}
-                    </a></li>
-                    {{ end }}
-                </ul>
-            </div>
-        </div>
-
-        <!-- Categories Section (Always visible) -->
-        <div class="mb-4">
-            <h6 class="text-muted text-uppercase fw-bold mb-2 px-2">Categories</h6>
-            <div class="dropdown">
-                <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
-                    categories ▶
-                </button>
-                <ul class="dropdown-menu">
+                <ul class="dropdown-menu w-100" style="background-color: #FEFAE0; border: 1px solid #A9B388; border-radius: 8px;">
                     {{ range .categories }}
-                    <li><a class="dropdown-item" href="/categories/{{ .slug }}">
-                        <span class="badge bg-secondary rounded-circle me-2">•</span>{{ .name }}
-                    </a></li>
+                    <li>
+                        <a class="dropdown-item py-2 px-3" href="/categories/{{ .slug }}" 
+                           style="color: #5F6F52;"
+                           onmouseover="this.style.backgroundColor='#A9B388'; this.style.color='#FEFAE0'" 
+                           onmouseout="this.style.backgroundColor='transparent'; this.style.color='#5F6F52'">
+                            <span class="me-2" style="color: #B99470;">•</span>{{ .name }}
+                        </a>
+                    </li>
                     {{ end }}
                 </ul>
             </div>

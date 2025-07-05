@@ -3,53 +3,91 @@
     {{ template "head.html" . }}
 
 <body>
-    {{ template "header.html" . }}
-    {{ template "sidebar.html" . }}
 
     <div class="page-container">
-        <button class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
-            <img src="/assets/side-nav.png" id="side-nav-icon">
-        </button>
-        
-        <div class="register-container">
-            <h1>Register</h1>
+        <div class="container-fluid d-flex justify-content-center align-items-center min-vh-100">
+            <div style="width: 450px;">
+                <div class="card shadow" style="border:none; background-color: #A9B388;">
+                    <div class="card-body p-5">
+                        <!-- Flash Message -->
+                        {{ if .flash }}
+                            <div class="alert alert-danger" role="alert">
+                                {{ .flash }}
+                            </div>
+                        {{ end }}
 
-            {{ if .flash }}
-                <div class="flash-message">{{ .flash }}</div>
-            {{ end }}
-    
-            <form action="/register" method="POST" class="register-form">
-                <label for="email">Email:</label>
-                <input type="email" name="email" id="email" required>
-    
-                <label for="username">Username:</label>
-                <input type="text" name="username" id="username" required>
-    
-                <label for="password">Password:</label>
-                <input type="password" name="password" id="password" required>
+                        <!-- Register Form -->
+                        <form action="/register" method="POST">
 
-                <div class="profile-upload-section mb-3">
-                    <label class="form-label">Profile Picture (Optional)</label>
-                    <div>
-                        <input type="file" 
-                               name="profile_picture" 
-                               id="profile_picture" 
-                               accept=".png,.jpg,.jpeg,.svg" 
-                               style="display: none;">
-                        
-                        <a href="#" onclick="document.getElementById('profile_picture').click(); return false;">
-                            <img src="/assets/add_icon.png" alt="Add profile picture" width="48" height="48">
-                        </a>
+                            <!-- Profile Picture Upload -->
+                            <div class="mb-3">
+                                <div class="d-flex align-items-center justify-content-center">
+                                    <input type="file" 
+                                           name="profile_picture" 
+                                           id="profile_picture" 
+                                           accept=".png,.jpg,.jpeg,.svg" 
+                                           style="display: none;">
+                                    
+                                    <a href="#" onclick="document.getElementById('profile_picture').click(); return false;" 
+                                       class="btn d-flex align-items-center justify-content-center" 
+                                       style="border: 1px solid #FEFAE0; width: 65px; height: 65px; border-radius: 50%;">
+                                        <img src="/assets/add_icon.png" alt="Add profile picture" width="30" height="30">
+                                    </a>
+                                </div>
+                            </div>
+                            
+                            <!-- Email Field -->
+                            <div class="mb-3">
+                                <label for="email" class="form-label mb-2" style="color: #fcf9eb; font-size: 16px;">Email</label>
+                                <input type="email" 
+                                       name="email" 
+                                       id="email" 
+                                       class="form-control form-control-lg text-light" 
+                                       required
+                                       style="border-radius: 2px; box-shadow: none; border:none; background-color: #5F6F52; font-size: 16px; padding-top: 13px; padding-bottom: 15px;">
+                            </div>
+
+                            <!-- Username Field -->
+                            <div class="mb-3">
+                                <label for="username" class="form-label mb-2" style="color: #fcf9eb; font-size: 16px;">Username</label>
+                                <input type="text" 
+                                       name="username" 
+                                       id="username" 
+                                       class="form-control form-control-lg text-light" 
+                                       required
+                                       style="border-radius: 2px; box-shadow: none; border:none; background-color: #5F6F52; font-size: 16px; padding-top: 13px; padding-bottom: 15px;">
+                            </div>
+
+                            <!-- Password Field -->
+                            <div class="mb-3">
+                                <label for="password" class="form-label mb-2" style="color: #fcf9eb; font-size: 16px;">Password</label>
+                                <input type="password" 
+                                       name="password" 
+                                       id="password" 
+                                       class="form-control form-control-lg text-light" 
+                                       required
+                                       style="border-radius: 2px; box-shadow: none; border: none; background-color: #5F6F52; font-size: 16px; padding-top: 13px; padding-bottom: 15px;">
+                            </div>
+
+                            <!-- Register Button -->
+                            <div class="d-grid mb-4" style="margin-top: 2.25rem;">
+                                <button type="submit" 
+                                        class="btn btn-light btn-lg fw-semibold"
+                                        style="border-radius: 2px; padding: 15px; border: none; background-color: #ebe8d1; color: #5F6F52; font-size: 16px;">
+                                    Register
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Login link -->
+                        <div class="text-center">
+                            <p class="mb-0" style="color: #fcf9eb; font-size: 14px; margin-top: 1.5rem;">Already have an account? <a href="/login" class="text-primary text-decoration-none" style="color: #FEFAE0;">Log in here</a></p>
+                        </div>
                     </div>
                 </div>
-    
-                <button type="submit">Register</button>
-            </form>
-    
-            <p class="login-link">Already have an account? <a href="/login">Log in here</a>.</p>
+            </div>
         </div>
     </div>
 
-    {{ template "footer.html" }}
 </body>
 </html>

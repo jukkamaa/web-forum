@@ -2,7 +2,9 @@ package main
 
 import (
 	"database/sql"
+	"html/template"
 	"log"
+	"strings"
 
 	"literary-lions/handlers"
 
@@ -75,6 +77,21 @@ func main() {
 
 	router.Static("/css", "./Frontend/css")
 	router.Static("/assets", "./Frontend/assets")
+
+	// Add custom template functions
+	router.SetFuncMap(template.FuncMap{
+		"substr": func(s string, start, length int) string {
+			if start < 0 || start >= len(s) {
+				return ""
+			}
+			end := start + length
+			if end > len(s) {
+				end = len(s)
+			}
+			return s[start:end]
+		},
+		"upper": strings.ToUpper,
+	})
 
 	router.LoadHTMLGlob("Frontend/html/*")
 
