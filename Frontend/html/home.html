@@ -7,19 +7,12 @@
     {{ template "sidebar.html" . }}
 
     <div class="page-container">
-        <!-- Sidebar Toggle Button -->
-        <div class="container" style="max-width: 1200px; padding-top: 2rem;">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <button class="btn p-2" data-bs-toggle="offcanvas" data-bs-target="#sidebar" style="background: transparent; border: none;">
-                    <img src="/assets/side-nav.png" alt="Menu" width="24" height="24">
-                </button>
-            </div>
-
+        <div class="container" style="max-width: 1200px; padding-top: 1rem;">
             <!-- Filter Buttons -->
             <div class="d-flex gap-2 mb-4 flex-wrap">
                 <div class="dropdown">
                     <button class="btn btn-outline-secondary dropdown-toggle px-3 py-2" data-bs-toggle="dropdown" 
-                            style="border-color: #A9B388; color: #A9B388; border-radius: 6px;">
+                            style="border-color: #A9B388; color: #FEFAE0; border-radius: 6px;">
                         categories
                     </button>
                     <ul class="dropdown-menu" style="background-color: #FEFAE0; border: 1px solid #A9B388;">
@@ -36,7 +29,11 @@
                     </ul>
                 </div>
                 <button class="btn px-3 py-2" style="background-color: #A9B388; color: #FEFAE0; border: none; border-radius: 6px;">Latest</button>
-                <button class="btn btn-outline-secondary px-3 py-2" style="border-color: #A9B388; color: #A9B388; border-radius: 6px;">Top</button>
+                <button class="btn btn-outline-secondary px-3 py-2" style="border-color: #A9B388; color: #FEFAE0; border-radius: 6px;">Top</button>
+                <button class="btn btn-outline-secondary px-3 py-2" style="border-color: #A9B388; color: #FEFAE0; border-radius: 6px;">Liked</button>
+                <button class="btn btn-outline-secondary px-3 py-2" style="border-color: #A9B388; color: #FEFAE0; border-radius: 6px;">All</button>
+
+
             </div>
 
             <!-- Forum Posts Table -->
@@ -45,13 +42,13 @@
                 <div class="card-header" style="background-color: #5F6F52; border-bottom: 1px solid #A9B388; border-radius: 8px 8px 0 0;">
                     <div class="row align-items-center py-2">
                         <div class="col-6">
-                            <h6 class="mb-0 text-light fw-semibold">Topic</h6>
+                            <p class="mb-0" style="color: #d2d2d2;">Topic</p>
                         </div>
                         <div class="col-3 text-center">
-                            <h6 class="mb-0 text-light fw-semibold">Replies</h6>
+                            <p class="mb-0" style="color: #d2d2d2;">Replies</p>
                         </div>
                         <div class="col-3 text-center">
-                            <h6 class="mb-0 text-light fw-semibold">Activity</h6>
+                            <p class="mb-0" style="color: #d2d2d2;">Activity</p>
                         </div>
                     </div>
                 </div>
@@ -106,7 +103,7 @@
                     </div>
                     {{ else }}
                     <div class="p-4 text-center">
-                        <p class="mb-0" style="color: #B99470;">No posts available yet.</p>
+                        <p class="mb-0" style="color: #5F6F52;">No posts available yet.</p>
                     </div>
                     {{ end }}
                 </div>

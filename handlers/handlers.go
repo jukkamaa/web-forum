@@ -20,6 +20,10 @@ func ShowCreateNotePage(c *gin.Context) {
 	c.HTML(http.StatusOK, "create_n.html", nil)
 }
 
+func ShowFilterSearchPage(c *gin.Context) {
+	c.HTML(http.StatusOK, "filter_search.html", nil)
+}
+
 func CreateNote(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		title := c.PostForm("title")

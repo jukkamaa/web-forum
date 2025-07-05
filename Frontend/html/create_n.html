@@ -6,105 +6,59 @@
     {{ template "header.html" . }}
     {{ template "sidebar.html" . }}
 
+    <!-- Sidebar Toggle Button -->
+    <button class="btn p-2" data-bs-toggle="offcanvas" data-bs-target="#sidebar" 
+            style="position: fixed; top: 80px; left: 20px; z-index: 1000; background: transparent; border: none; border-radius: 8px;" 
+            onmouseover="this.style.backgroundColor='#A9B388'" 
+            onmouseout="this.style.backgroundColor='transparent'">
+        <img src="/assets/side-nav.png" alt="Menu" width="20" height="20">
+    </button>
+
     <div class="page-container">
-        <button class="btn btn-primary" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
-            <img src="/assets/side-nav.png" id="side-nav-icon">
-        </button>
-        
-        <div class="create-conversation-container p-4">
+        <div class="container" style="max-width: 800px; padding-top: 2rem;">
             <!-- Breadcrumb -->
             <nav aria-label="breadcrumb" class="mb-4">
                 <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="/">Discussions</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">New post</li>
+                    <li class="breadcrumb-item"><a href="/" style="color: #FEFAE0; text-decoration: none;">Categories</a></li>
+                    <li class="breadcrumb-item active" aria-current="page" style="color: #FEFAE0;">New post</li>
                 </ol>
             </nav>
+            <style>
+                .breadcrumb-item + .breadcrumb-item::before {
+                    color: #FEFAE0 !important;
+                }
+            </style>
 
             <!-- Main Form Card -->
-            <div class="card">
+            <div class="card" style="background-color: #FEFAE0; border: 1px solid #A9B388; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);">
                 <div class="card-body p-4">
-                    <h1 class="card-title mb-3">New post</h1>
-                    <p class="text-muted mb-4">Ask a question, start a discussion or share an idea.</p>
+                    <h1 class="card-title mb-3" style="color: #5F6F52;">New post</h1>
+                    <p class="mb-4" style="color: #B99470;">Ask a question, start a discussion or share an idea.</p>
 
                     <form action="/create" method="POST">
-                        <!-- Conversation Type -->
-                        <div class="mb-4">
-                            <label class="form-label fw-bold">
-                                What kind of conversation are you creating?
-                                <i class="bi bi-info-circle ms-1" data-bs-toggle="tooltip" title="Choose the type of post you want to create"></i>
-                            </label>
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <div class="form-check border rounded p-3">
-                                        <input class="form-check-input" type="radio" name="conversation_type" id="question" value="question" checked>
-                                        <label class="form-check-label w-100" for="question">
-                                            <i class="bi bi-question-circle me-2"></i>
-                                            <strong>Question</strong>
-                                        </label>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="form-check border rounded p-3">
-                                        <input class="form-check-input" type="radio" name="conversation_type" id="discussion" value="discussion">
-                                        <label class="form-check-label w-100" for="discussion">
-                                            <i class="bi bi-chat-dots me-2"></i>
-                                            <strong>Discussion</strong>
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
 
                         <!-- Title -->
                         <div class="mb-4">
-                            <label for="title" class="form-label fw-bold">Title</label>
-                            <input type="text" class="form-control form-control-lg" id="title" name="title" placeholder="Enter title here" required>
+                            <label for="title" class="form-label fw-bold" style="color: #5F6F52;">Title</label>
+                            <input type="text" class="form-control form-control-lg" id="title" name="title" 
+                                   placeholder="Enter title here" required
+                                   style="border-color: #A9B388; background-color: white; color: #5F6F52;">
                         </div>
 
                         <!-- Description -->
                         <div class="mb-4">
-                            <label for="content" class="form-label fw-bold">Description</label>
-                            <!-- Rich Text Toolbar -->
-                            <div class="border-bottom pb-2 mb-2">
-                                <div class="btn-toolbar" role="toolbar">
-                                    <div class="btn-group me-2" role="group">
-                                        <select class="form-select form-select-sm" style="width: auto;">
-                                            <option>Styles</option>
-                                            <option>Heading 1</option>
-                                            <option>Heading 2</option>
-                                            <option>Normal</option>
-                                        </select>
-                                    </div>
-                                    <div class="btn-group me-2" role="group">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-type-bold"></i></button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-type-italic"></i></button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-type-underline"></i></button>
-                                    </div>
-                                    <div class="btn-group me-2" role="group">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-list-ul"></i></button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-list-ol"></i></button>
-                                    </div>
-                                    <div class="btn-group me-2" role="group">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-text-left"></i></button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-text-center"></i></button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-text-right"></i></button>
-                                    </div>
-                                    <div class="btn-group me-2" role="group">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-emoji-smile"></i></button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-link-45deg"></i></button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-image"></i></button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-quote"></i></button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-three-dots"></i></button>
-                                    </div>
-                                </div>
-                            </div>
-                            <textarea class="form-control" id="content" name="content" rows="8" placeholder="Add as many details as possible, by providing details you'll make it easier for others to reply" required></textarea>
+                            <label for="content" class="form-label fw-bold" style="color: #5F6F52;">Description</label>
+                            <textarea class="form-control" id="content" name="content" rows="8" 
+                                      placeholder="Add as many details as possible, by providing details you'll make it easier for others to reply" 
+                                      required
+                                      style="border-color: #A9B388; background-color: white; color: #5F6F52; resize: vertical;"></textarea>
                         </div>
 
                         <!-- Category -->
                         <div class="mb-4">
-                            <label for="category" class="form-label fw-bold">Category</label>
-                            <select class="form-select" id="category" name="category" required>
+                            <label for="category" class="form-label fw-bold" style="color: #5F6F52;">Category</label>
+                            <select class="form-select" id="category" name="category" required
+                                    style="border-color: #A9B388; background-color: white; color: #5F6F52;">
                                 <option value="">Choose your subject</option>
                                 <option value="thrillers">Thrillers</option>
                                 <option value="comedy-sitcoms">Comedy & Sitcoms</option>
@@ -116,12 +70,21 @@
 
                         <!-- Tags -->
                         <div class="mb-4">
-                            <label for="tags" class="form-label fw-bold">Tags <span class="text-muted">Optional</span></label>
-                            <input type="text" class="form-control" id="tags" name="tags" placeholder="Add tags">
+                            <label for="tags" class="form-label fw-bold" style="color: #5F6F52;">
+                                Tags <span style="color: #B99470; font-weight: normal;">Optional</span>
+                            </label>
+                            <input type="text" class="form-control" id="tags" name="tags" 
+                                   placeholder="Add tags"
+                                   style="border-color: #A9B388; background-color: white; color: #5F6F52;">
                         </div>
 
                         <!-- Submit Button -->
-                        <button type="submit" class="btn btn-dark btn-lg px-4">Create</button>
+                        <div class="d-flex justify-content-center">
+                            <button type="submit" class="btn btn-lg px-4" 
+                                    style="background-color: #5F6F52; color: #FEFAE0; border: none; border-radius: 6px; font-size: 1rem;">
+                                Create
+                            </button>
+                        </div>
                     </form>
                 </div>
             </div>
