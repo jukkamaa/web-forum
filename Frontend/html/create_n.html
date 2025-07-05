@@ -60,11 +60,9 @@
                             <select class="form-select" id="category" name="category" required
                                     style="border-color: #A9B388; background-color: white; color: #5F6F52;">
                                 <option value="">Choose your subject</option>
-                                <option value="thrillers">Thrillers</option>
-                                <option value="comedy-sitcoms">Comedy & Sitcoms</option>
-                                <option value="scifi">Sci-Fi</option>
-                                <option value="crime-truecrime">Crime & True Crime</option>
-                                <option value="classic">Classic</option>
+                                {{ range .Categories }}
+                                <option value="{{ .Name }}">{{ .Name }}</option>
+                                {{ end }}
                             </select>
                         </div>
 
@@ -91,6 +89,5 @@
         </div>
     </div>
 
-    {{ template "footer.html" }}
 </body>
 </html>

@@ -101,9 +101,9 @@ func main() {
 	router.GET("/login", handlers.ShowLoginPage)
 	router.POST("/login", handlers.LoginUser(db))
 	router.GET("/logout", handlers.LogoutUser(db))
-	router.GET("/create", handlers.ShowCreateNotePage)
+	router.GET("/create", handlers.ShowCreateNotePage(db))
 	router.POST("/create", handlers.CreateNote(db))
-	router.GET("/filter_search", handlers.ShowFilterSearchPage)
+	router.GET("/filter_search", handlers.ShowFilterSearchPage(db))
 	router.POST("/notes/:id/delete", handlers.DeleteNote(db))
 	router.GET("/share/:id", handlers.PreviewSharedNote(db))
 

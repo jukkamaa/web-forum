@@ -28,29 +28,52 @@ html, body {
 }
 
 /* Filter Button Styles */
+
 .filter-btn {
     background-color: transparent !important;
     color: #FEFAE0 !important;
-    border: 1px solid #A9B388 !important;
+    border: none !important;
     border-radius: 6px !important;
     transition: all 0.2s ease;
+    font-size: 1rem !important;
 }
 
 .filter-btn:hover {
     background-color: #A9B388 !important;
     color: #FEFAE0 !important;
-    border-color: #A9B388 !important;
-}
-
-.filter-btn.active-filter {
-    background-color: #A9B388 !important;
-    color: #FEFAE0 !important;
     border: none !important;
 }
 
-.filter-btn.active-filter:hover {
-    background-color: #A9B388 !important;
+.filter-btn.active-filter {
+    background-color: transparent !important;
     color: #FEFAE0 !important;
+    border: none !important;
+    border-bottom: 3px solid #FEFAE0 !important;
+    border-radius: 0 !important;
+}
+
+.filter-btn.active-filter:hover {
+    background-color: transparent !important;
+    color: #FEFAE0 !important;
+    border: none !important;
+    border-bottom: 3px solid #FEFAE0 !important;
+}
+
+/* Override Bootstrap dropdown-toggle styling */
+.filter-btn.dropdown-toggle {
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.filter-btn.dropdown-toggle:focus {
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.filter-btn.dropdown-toggle.active-filter {
+    border: none !important;
+    border-bottom: 3px solid #FEFAE0 !important;
+    box-shadow: none !important;
 }
 
 /* Dropdown Styles */
@@ -85,3 +108,17 @@ html, body {
 .custom-divider {
     border-color: #A9B388 !important;
 }
+
+.category-square {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    vertical-align: middle;
+}
+
+.category-square-empty {
+    background-color: transparent;
+    border: 1px solid #E8E8E8;
+    opacity: 0.7;
+}
+

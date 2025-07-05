@@ -16,12 +16,27 @@ type Note struct {
 	IsPublic  bool      `json:"is_public"`
 }
 
-func ShowCreateNotePage(c *gin.Context) {
-	c.HTML(http.StatusOK, "create_n.html", nil)
+type Category struct {
+	Name  string `json:"name"`
+	Color string `json:"color"`
 }
 
-func ShowFilterSearchPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "filter_search.html", nil)
+func ShowCreateNotePage(db *sql.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		categories := getCategories(db)
+		c.HTML(http.StatusOK, "create_n.html", gin.H{
+			"Categories": categories,
+		})
+	}
+}
+
+func ShowFilterSearchPage(db *sql.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		categories := getCategories(db)
+		c.HTML(http.StatusOK, "filter_search.html", gin.H{
+			"Categories": categories,
+		})
+	}
 }
 
 func CreateNote(db *sql.DB) gin.HandlerFunc {
@@ -46,49 +61,54 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 		filterType := c.DefaultQuery("filter", "latest")
 		category := c.DefaultQuery("category", "")
 
-		// Build SQL query based on filters
-		query := "SELECT id, title, content, is_public, created_at FROM notes WHERE 1=1"
-		args := []interface{}{}
-
-		// Add category filter if specified
-		if category != "" && category != "categories" {
-			query += " AND title LIKE ?"
-			args = append(args, "%"+category+"%")
-		}
-
-		// Add ordering based on filter type
-		switch filterType {
-		case "latest":
-			query += " ORDER BY created_at DESC"
-		case "top":
-			query += " ORDER BY id DESC" // You can modify this based on your ranking logic
-		case "liked":
-			query += " ORDER BY created_at DESC" // You can add liked functionality later
-		case "all":
-			query += " ORDER BY created_at DESC"
-		default:
-			query += " ORDER BY created_at DESC"
-		}
-
-		rows, err := db.Query(query, args...)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to retrieve post"})
-			return
-		}
-		defer rows.Close()
-
 		var notes []Note
-		for rows.Next() {
-			var note Note
-			if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.IsPublic, &note.CreatedAt); err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Error while scanning posts"})
+
+		// Handle liked posts separately (requires login)
+		if filterType == "liked" {
+			// For liked posts, return empty array and let template handle the message
+			notes = []Note{}
+		} else {
+			// Build SQL query based on filters
+			query := "SELECT id, title, content, is_public, created_at FROM notes WHERE 1=1"
+			args := []interface{}{}
+
+			// Add category filter if specified
+			if category != "" && category != "categories" {
+				query += " AND title LIKE ?"
+				args = append(args, "%"+category+"%")
+			}
+
+			// Add ordering based on filter type
+			switch filterType {
+			case "latest":
+				query += " ORDER BY created_at DESC"
+			case "top":
+				query += " ORDER BY id DESC" // You can modify this based on your ranking logic
+			case "all":
+				query += " ORDER BY created_at DESC"
+			default:
+				query += " ORDER BY created_at DESC"
+			}
+
+			rows, err := db.Query(query, args...)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to retrieve post"})
 				return
 			}
-			notes = append(notes, note)
+			defer rows.Close()
+
+			for rows.Next() {
+				var note Note
+				if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.IsPublic, &note.CreatedAt); err != nil {
+					c.JSON(http.StatusInternalServerError, gin.H{"error": "Error while scanning posts"})
+					return
+				}
+				notes = append(notes, note)
+			}
 		}
 
-		// Get unique categories from note titles (you can modify this logic)
-		categories := []string{"Technology", "Sports", "Music", "Art", "Gaming"}
+		// Get categories dynamically (you can add categories later)
+		categories := getCategories(db)
 
 		c.HTML(http.StatusOK, "home.html", gin.H{
 			"Notes":           notes,
@@ -97,6 +117,25 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 			"CurrentCategory": category,
 		})
 	}
+}
+
+// Helper function to get categories from database
+func getCategories(db *sql.DB) []Category {
+	rows, err := db.Query("SELECT name, color FROM categories ORDER BY name")
+	if err != nil {
+		return []Category{}
+	}
+	defer rows.Close()
+
+	var categories []Category
+	for rows.Next() {
+		var category Category
+		if err := rows.Scan(&category.Name, &category.Color); err != nil {
+			continue
+		}
+		categories = append(categories, category)
+	}
+	return categories
 }
 
 func DeleteNote(db *sql.DB) gin.HandlerFunc {

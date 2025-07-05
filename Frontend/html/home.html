@@ -9,26 +9,36 @@
     <div class="page-container">
         <div class="container" style="max-width: 1200px; padding-top: 1rem;">
             <!-- Filter Buttons -->
-            <div class="d-flex gap-2 mb-4 flex-wrap">
+            <div class="d-flex gap-2 mb-4 flex-wrap" id="filter-buttons">
                 <!-- Categories Dropdown -->
                 <div class="dropdown">
                     <button class="btn dropdown-toggle px-3 py-2 filter-btn" data-bs-toggle="dropdown" 
                             onclick="setActiveFilter(this)" id="categoriesDropdown">
+                        <span id="categorySquare" class="me-2 d-inline-block category-square category-square-empty"></span>
                         <span id="categoryText">categories</span>
                     </button>
                     <ul class="dropdown-menu custom-dropdown">
+                        {{ if .Categories }}
                         {{ range .Categories }}
                         <li>
                             <a class="dropdown-item py-2 custom-dropdown-item" href="#" 
-                               onclick="selectCategory('{{ . }}'); return false;">
-                                <span class="me-2 bullet">•</span>{{ . }}
+                               onclick="selectCategory('{{ .Name }}', '{{ .Color }}'); return false;">
+                                <span class="me-2 d-inline-block category-square" data-color="{{ .Color }}"></span>{{ .Name }}
                             </a>
                         </li>
                         {{ end }}
                         <li><hr class="dropdown-divider custom-divider"></li>
+                        {{ else }}
+                        <li>
+                            <span class="dropdown-item py-2 custom-dropdown-item" style="color: #B99470;">
+                                No categories yet
+                            </span>
+                        </li>
+                        <li><hr class="dropdown-divider custom-divider"></li>
+                        {{ end }}
                         <li>
                             <a class="dropdown-item py-2 custom-dropdown-item reset-item" href="#" 
-                               onclick="selectCategory('categories'); return false;">
+                               onclick="selectCategory('categories', ''); return false;">
                                 <span class="me-2 bullet">↺</span>Reset
                             </a>
                         </li>
@@ -109,7 +119,11 @@
                     </div>
                     {{ else }}
                     <div class="p-4 text-center">
+                        {{ if eq .CurrentFilter "liked" }}
+                        <p class="mb-0" style="color: #5F6F52;">Please login to view liked posts</p>
+                        {{ else }}
                         <p class="mb-0" style="color: #5F6F52;">No posts available yet.</p>
+                        {{ end }}
                     </div>
                     {{ end }}
                 </div>
@@ -131,9 +145,23 @@
             clickedButton.classList.add('active-filter');
         }
 
-        function selectCategory(categoryName) {
-            // Update the dropdown button text
-            document.getElementById('categoryText').textContent = categoryName;
+        function selectCategory(categoryName, categoryColor) {
+            var categorySquare = document.getElementById('categorySquare');
+            var categoryText = document.getElementById('categoryText');
+            
+            if (categoryName === 'categories') {
+                // Reset to default state - show empty bordered box
+                categoryText.textContent = 'categories';
+                categorySquare.classList.add('category-square-empty');
+                categorySquare.style.backgroundColor = 'transparent';
+                categorySquare.style.border = '1px solid #E8E8E8';
+            } else {
+                // Update with selected category - show filled colored square
+                categoryText.textContent = categoryName;
+                categorySquare.classList.remove('category-square-empty');
+                categorySquare.style.backgroundColor = categoryColor;
+                categorySquare.style.border = 'none';
+            }
             
             // Set the categories dropdown as active
             setActiveFilter(document.getElementById('categoriesDropdown'));
@@ -145,7 +173,12 @@
 
         // Optional: Add some additional front-end enhancements
         document.addEventListener('DOMContentLoaded', function() {
-            // Add hover effects or other UI enhancements here if needed
+            // Set background colors for category squares in dropdown
+            document.querySelectorAll('.category-square[data-color]').forEach(function(square) {
+                var color = square.getAttribute('data-color');
+                square.style.backgroundColor = color;
+            });
+            
             console.log('Home page loaded successfully');
         });
     </script>

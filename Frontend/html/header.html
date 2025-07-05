@@ -1,3 +1,9 @@
+<style>
+    .search-input::placeholder {
+        color: #E8E8E8 !important;
+        opacity: 0.8;
+    }
+</style>
 <header class="navbar navbar-expand-lg sticky-top" style="background-color: #5F6F52; padding: 0.75rem 0; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);">
     <div class="container" style="max-width: 1200px;">
         <!-- Logo -->
@@ -7,19 +13,19 @@
 
         <!-- Search Bar (Center) -->
         <div class="d-flex align-items-center mx-auto" style="max-width: 500px; width: 100%;">
-            <div class="input-group" style="border-radius: 6px; overflow: hidden;">
-                <span class="input-group-text" style="background-color: #A9B388; border: none; padding: 0.25rem 0.75rem;">
-                    <img src="/assets/search.png" alt="Search" width="18" height="18">
-                </span>
-                <input type="text" 
-                       class="form-control" 
-                       placeholder="Search" 
-                       style="border: none; background-color: #FEFAE0; color: #5F6F52; font-size: 14px; padding: 0.25rem 0.75rem;">
-                <span class="input-group-text" style="background-color: #A9B388; border: none; cursor: pointer; padding: 0.25rem 0.75rem;">
-                    <a href="/filter_search">
-                        <img src="/assets/filter.png" alt="Filter" width="18" height="18">
+            <div class="input-group" style="border-radius: 6px; overflow: hidden; height: 40px;">
+                <span class="input-group-text d-flex align-items-center justify-content-center" style="background-color: #3C4B35; border: none; padding: 0; width: 50px; height: 100%;">
+                    <a href="/search_result" class="d-flex align-items-center justify-content-center" style="width: 100%; height: 100%; text-decoration: none;">
+                        <img src="/assets/search.png" alt="Search" width="18" height="18">
                     </a>
                 </span>
+                <input type="text" 
+                       class="form-control search-input" 
+                       placeholder="Search" 
+                       style="border: none; background-color: #3C4B35; color: #FEFAE0; font-size: 14px; padding: 0 0.75rem; height: 100%; line-height: 1.5;">
+                <a href="/filter_search" class="input-group-text d-flex align-items-center justify-content-center" style="background-color: #3C4B35; border: none; cursor: pointer; padding: 0; width: 50px; height: 100%; text-decoration: none;">
+                        <img src="/assets/filter.png" alt="Filter" width="18" height="18">
+                </a>
             </div>
         </div>
 
