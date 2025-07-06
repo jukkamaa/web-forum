@@ -16,7 +16,7 @@ var db *sql.DB
 
 func initDB() {
 	var err error
-	db, err = sql.Open("sqlite3", "./notes.db")
+	db, err = sql.Open("sqlite3", "./notes.db") // use only notes.db
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -35,8 +35,7 @@ func initDB() {
 		log.Fatal(err)
 	}
 
-	// Create users table
-
+	// Create users table in the same DB
 	usersTableQuery := `CREATE TABLE IF NOT EXISTS users (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		email TEXT NOT NULL UNIQUE,
@@ -51,7 +50,6 @@ func initDB() {
 	}
 
 	// Add this to handle existing databases
-	_, err = db.Exec(`ALTER TABLE users ADD COLUMN profile_picture TEXT DEFAULT '/assets/profiles/default_icon.png'`)
 	if err != nil {
 		// Column might already exist, so we can ignore this error
 		log.Printf("Profile picture column might already exist: %v", err)
