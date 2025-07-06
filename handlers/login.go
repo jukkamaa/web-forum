@@ -12,14 +12,9 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type Login struct {
-	HashingPassword string
-	SessionToken    string
-	CSRFToken       string
-}
-
 // Define a struct to hold data for the login page
 type LoginPageData struct {
+	Title      string
 	IsLoggedIn bool
 	Username   string
 	Error      string
@@ -32,13 +27,14 @@ func ShowLoginPage(c *gin.Context) {
 func LoginUser(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		username := c.PostForm("username")
+		email := c.PostForm("email")
 		password := c.PostForm("password")
 
 		var userID int
 		var passwordHash string
 
 		// Lookup user by username or email
-		err := db.QueryRow(`SELECT id, password_hash FROM users WHERE username = ? OR email = ?`, username, username).
+		err := db.QueryRow(`SELECT id, password_hash FROM users WHERE username = ? OR email = ?`, username, email).
 			Scan(&userID, &passwordHash)
 		if err != nil {
 			c.HTML(http.StatusUnauthorized, "login.html", LoginPageData{Error: "Invalid username or password"})
@@ -63,7 +59,8 @@ func LoginUser(db *sql.DB) gin.HandlerFunc {
 		// Set session cookie
 		cookiejar.SetSessionCookie(c, sessionToken)
 
-		// Redirect to protected page
-		c.Redirect(http.StatusFound, "/notes")
+		c.Redirect(http.StatusSeeOther, "/")
 	}
 }
+
+// passwordHash	is read a hash from DB

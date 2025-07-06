@@ -6,6 +6,7 @@ import (
 	"log"
 	"strings"
 
+	"literary-lions/cookiejar"
 	"literary-lions/handlers"
 
 	"github.com/gin-gonic/gin"
@@ -92,13 +93,20 @@ func main() {
 	})
 
 	router.LoadHTMLGlob("Frontend/html/*")
+	router.Use(cookiejar.CookieJar())
 
 	router.GET("/", handlers.ListNotes(db))
+
+	// user profile routes
 	router.GET("/register", handlers.ShowRegisterUserPage)
 	router.POST("/register", handlers.RegisterUser(db))
 	router.GET("/login", handlers.ShowLoginPage)
 	router.POST("/login", handlers.LoginUser(db))
 	router.GET("/logout", handlers.LogoutUser(db))
+	//router.GET("/profile", handlers.ShowProfilePage(db))
+	//router.POST("/profile/edit", handlers.EditProfile(db))
+
+	//content creation routes
 	router.GET("/create", handlers.ShowCreateNotePage(db))
 	router.POST("/create", handlers.CreateNote(db))
 	router.GET("/filter_search", handlers.ShowFilterSearchPage(db))

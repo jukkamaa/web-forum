@@ -2,9 +2,7 @@ package handlers
 
 import (
 	"database/sql"
-	"fmt"
 	"net/http"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -50,26 +48,9 @@ func RegisterUser(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
-		// Handle optional profile picture upload
-		var profilePicturePath string = "/assets/profiles/default_icon.png" // Default image
-
-		file, err := c.FormFile("profile_picture")
-		if err == nil && file != nil {
-			// File was uploaded
-			fileExt := filepath.Ext(file.Filename)
-			fileName := fmt.Sprintf("%s%s", username, fileExt)
-			uploadPath := fmt.Sprintf("./Frontend/assets/profiles/%s", fileName)
-
-			// Save the file
-			if err := c.SaveUploadedFile(file, uploadPath); err == nil {
-				profilePicturePath = fmt.Sprintf("/assets/profiles/%s", fileName)
-			}
-			// If save fails, we'll use default image
-		}
-
-		// Insert user into database (add profile_picture column)
-		result, err := db.Exec("INSERT INTO users (email, username, password_hash, profile_picture) VALUES (?, ?, ?, ?)",
-			email, username, hashedPassword, profilePicturePath)
+		// Insert user into database
+		result, err := db.Exec("INSERT INTO users (email, username, password_hash) VALUES (?, ?, ?)",
+			email, username, hashedPassword)
 		if err != nil {
 			c.String(http.StatusInternalServerError, "Failed to create user.")
 			return
@@ -92,7 +73,7 @@ func RegisterUser(db *sql.DB) gin.HandlerFunc {
 		cookiejar.SetSessionCookie(c, sessionToken)
 
 		// Redirect to logged-in page
-		c.Redirect(http.StatusFound, "/notes")
+		c.Redirect(http.StatusFound, "/")
 	}
 }
 
@@ -102,6 +83,6 @@ func RegisterUser(db *sql.DB) gin.HandlerFunc {
 
 // 1. Collecting user input (username, password, etc.)
 // 2. Validating the input
-// 3. Hashing the password
+// 3. Hashing the password here var	hashedPassword	generating a hash
 // 4. Creating a new user record in the database
 // 5. Generating a session token and CSRF token
