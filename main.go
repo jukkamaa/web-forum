@@ -22,6 +22,12 @@ func initDB() {
 		log.Fatal(err)
 	}
 
+	// Enable foreign key support
+	_, err = db.Exec("PRAGMA foreign_keys = ON")
+	if err != nil {
+		log.Fatal("Failed to enable foreign key support:", err)
+	}
+
 	// Create notes table
 	createTableQuery := `CREATE TABLE IF NOT EXISTS notes (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -42,7 +48,8 @@ func initDB() {
 		email TEXT NOT NULL UNIQUE,
 		username TEXT NOT NULL UNIQUE,
 		password_hash TEXT NOT NULL,
-		profile_picture TEXT DEFAULT '/assets/profiles/default_icon.png'
+		profile_picture TEXT DEFAULT '/assets/profiles/default_icon.png',
+		bio TEXT
 	);`
 
 	_, err = db.Exec(usersTableQuery)
@@ -50,18 +57,14 @@ func initDB() {
 		log.Fatal(err)
 	}
 
-	// Add this to handle existing databases
-	if err != nil {
-		// Column might already exist, so we can ignore this error
-		log.Printf("Profile picture column might already exist: %v", err)
-	}
-
-	// Create sessions table
+	// Create sessions table with on delete cascade
+	// this is done so that when a user is deleted their sessions are also deleted so there is no orphaned sessions
 	sessionsTableQuery := `CREATE TABLE IF NOT EXISTS sessions (
-	id INTEGER PRIMARY KEY AUTOINCREMENT,
-	user_id INTEGER NOT NULL,
-	session_token TEXT NOT NULL UNIQUE,
-	created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		user_id INTEGER NOT NULL,
+		session_token TEXT NOT NULL UNIQUE,
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+		FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE 
 	);`
 
 	_, err = db.Exec(sessionsTableQuery)
@@ -93,7 +96,7 @@ func main() {
 	})
 
 	router.LoadHTMLGlob("Frontend/html/*")
-	router.Use(cookiejar.CookieJar())
+	router.Use(cookiejar.CookieJar(db))
 
 	router.GET("/", handlers.ListNotes(db))
 
@@ -103,8 +106,9 @@ func main() {
 	router.GET("/login", handlers.ShowLoginPage)
 	router.POST("/login", handlers.LoginUser(db))
 	router.GET("/logout", handlers.LogoutUser(db))
-	//router.GET("/profile", handlers.ShowProfilePage(db))
-	//router.POST("/profile/edit", handlers.EditProfile(db))
+	router.GET("/profile", handlers.ShowProfilePage(db))
+	router.GET("/profile/edit", handlers.ShowEditProfilePage(db))
+	router.POST("/profile/edit", handlers.EditProfile(db))
 
 	//content creation routes
 	router.GET("/create", handlers.ShowCreateNotePage(db))

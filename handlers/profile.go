@@ -1,6 +1,5 @@
 package handlers
 
-/*
 import (
 	"database/sql"
 	"net/http"
@@ -89,4 +88,3 @@ func ShowProfilePage(db *sql.DB) gin.HandlerFunc {
 		})
 	}
 }
-*/

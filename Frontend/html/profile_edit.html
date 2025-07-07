@@ -1,0 +1,29 @@
+<form action="/profile/edit" method="POST" enctype="multipart/form-data" class="edit-profile-form">
+
+    <!-- Profile Picture Upload -->
+    <div class="form-section text-center">
+        <input type="file" name="profile_picture" id="profile_picture" accept=".png,.jpg,.jpeg,.svg" class="file-input" hidden>
+        <a href="#" onclick="document.getElementById('profile_picture').click(); return false;" class="upload-btn">
+            <img src="/assets/add_icon.png" alt="Add profile picture" width="30" height="30">
+        </a>
+        <p class="upload-instruction">Click the circle to upload a new profile picture</p>
+    </div>
+
+    <!-- Username -->
+    <div class="form-section">
+        <label for="username" class="form-label">Username</label>
+        <input type="text" name="username" id="username" value="{{ .Username }}" required class="form-input">
+    </div>
+
+    <!-- Bio -->
+    <div class="form-section">
+        <label for="bio" class="form-label">Bio</label>
+        <textarea name="bio" id="bio" rows="4" class="form-input">{{ .Bio }}</textarea>
+    </div>
+
+    <!-- Save Button -->
+    <div class="form-section">
+        <button type="submit" class="submit-btn">Save Changes</button>
+    </div>
+
+</form>

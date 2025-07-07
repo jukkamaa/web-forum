@@ -27,14 +27,13 @@ func ShowLoginPage(c *gin.Context) {
 func LoginUser(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		username := c.PostForm("username")
-		email := c.PostForm("email")
 		password := c.PostForm("password")
 
 		var userID int
 		var passwordHash string
 
-		// Lookup user by username or email
-		err := db.QueryRow(`SELECT id, password_hash FROM users WHERE username = ? OR email = ?`, username, email).
+		// Lookup user by username
+		err := db.QueryRow(`SELECT id, password_hash FROM users WHERE username = ?`, username).
 			Scan(&userID, &passwordHash)
 		if err != nil {
 			c.HTML(http.StatusUnauthorized, "login.html", LoginPageData{Error: "Invalid username or password"})

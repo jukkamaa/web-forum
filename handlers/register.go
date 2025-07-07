@@ -73,7 +73,7 @@ func RegisterUser(db *sql.DB) gin.HandlerFunc {
 		cookiejar.SetSessionCookie(c, sessionToken)
 
 		// Redirect to logged-in page
-		c.Redirect(http.StatusFound, "/")
+		c.Redirect(http.StatusFound, "/profile/edit")
 	}
 }
 

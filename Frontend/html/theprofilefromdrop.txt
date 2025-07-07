@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+{{ template "head.html" . }}
+
+<body>
+    {{ template "header.html" . }}
+    {{ template "sidebar.html" . }}
+
+    <!-- Sidebar Toggle Button -->
+    <button class="btn sidebar-toggle" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
+        <img src="/assets/side-nav.png" alt="Menu" width="20" height="20">
+    </button>
+
+    <div class="page-container">
+        <div class="profile-container">
+            <div class="profile-header">
+                <img src="{{ .User.profile_picture }}" alt="Profile Picture" class="profile-pic">
+                <h2>{{ .User.username }}</h2>
+            </div>
+            <p class="profile-bio">{{ .User.bio }}</p>
+        </div>
+    </div>
+</body>
+</html>

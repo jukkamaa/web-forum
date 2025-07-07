@@ -57,6 +57,7 @@ func CreateNote(db *sql.DB) gin.HandlerFunc {
 
 func ListNotes(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
+
 		// Get filter parameters from query
 		filterType := c.DefaultQuery("filter", "latest")
 		category := c.DefaultQuery("category", "")
