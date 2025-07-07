@@ -11,6 +11,20 @@ type ProfileViewData struct {
 	Username       string
 	ProfilePicture string
 	Bio            string
+	Categories     []string
+	LikedPosts     []Post
+	Comments       []Comment
+}
+
+type Post struct {
+	ID    int
+	Title string
+}
+
+type Comment struct {
+	PostID    int
+	PostTitle string
+	Content   string
 }
 
 // ShowProfilePage displays the profile page of the logged-in user

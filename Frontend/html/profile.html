@@ -6,18 +6,59 @@
     {{ template "header.html" . }}
     {{ template "sidebar.html" . }}
 
-    <!-- Sidebar Toggle Button -->
-    <button class="btn sidebar-toggle" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
-        <img src="/assets/side-nav.png" alt="Menu" width="20" height="20">
-    </button>
-
     <div class="page-container">
         <div class="profile-container">
             <div class="profile-header">
-                <img src="{{ .User.profile_picture }}" alt="Profile Picture" class="profile-pic">
-                <h2>{{ .User.username }}</h2>
+                <img src="{{ .user.profile_picture }}" alt="Profile Picture" class="profile-pic">
+                <h2>{{ .user.username }}</h2>
+                {{ if .user.bio }}
+                    <p class="profile-bio">{{ .user.bio }}</p>
+                {{ else }}
+                    <p class="profile-bio muted">No bio yet.</p>
+                {{ end }}
             </div>
-            <p class="profile-bio">{{ .User.bio }}</p>
+
+            <div class="profile-section">
+                <h3>Favorite Categories</h3>
+                {{ if .user.categories }}
+                    <ul class="category-list">
+                        {{ range .user.categories }}
+                            <li>{{ . }}</li>
+                        {{ end }}
+                    </ul>
+                {{ else }}
+                    <p class="muted">No favorite categories selected.</p>
+                {{ end }}
+            </div>
+
+            <div class="profile-section">
+                <h3>Liked Posts</h3>
+                {{ if .user.likedPosts }}
+                    <ul class="post-list">
+                        {{ range .user.likedPosts }}
+                            <li><a href="/post/{{ .ID }}">{{ .Title }}</a></li>
+                        {{ end }}
+                    </ul>
+                {{ else }}
+                    <p class="muted">No liked posts yet.</p>
+                {{ end }}
+            </div>
+
+            <div class="profile-section">
+                <h3>Comments</h3>
+                {{ if .user.comments }}
+                    <ul class="comment-list">
+                        {{ range .user.comments }}
+                            <li>
+                                <p><strong>On:</strong> <a href="/post/{{ .PostID }}">{{ .PostTitle }}</a></p>
+                                <p>{{ .Content }}</p>
+                            </li>
+                        {{ end }}
+                    </ul>
+                {{ else }}
+                    <p class="muted">No comments posted.</p>
+                {{ end }}
+            </div>
         </div>
     </div>
 </body>
