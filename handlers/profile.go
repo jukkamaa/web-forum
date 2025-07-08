@@ -39,15 +39,14 @@ func ShowProfilePage(db *sql.DB) gin.HandlerFunc {
 		}
 
 		// Look up user by session token
-
-		var username, profilePicture, bio string
+		var user User
 		query := `
-			SELECT users.username, users.profile_picture, users.bio
+			SELECT users.id, users.username, users.profile_picture, users.bio
 			FROM users
 			JOIN sessions ON users.id = sessions.user_id
 			WHERE sessions.session_token = ?
 		`
-		err = db.QueryRow(query, sessionToken).Scan(&username, &profilePicture, &bio)
+		err = db.QueryRow(query, sessionToken).Scan(&user.ID, &user.Username, &user.ProfilePicture, &user.Bio)
 
 		if err != nil {
 			c.Redirect(http.StatusSeeOther, "/login")
@@ -59,10 +58,11 @@ func ShowProfilePage(db *sql.DB) gin.HandlerFunc {
 
 		// Render profile page
 		c.HTML(http.StatusOK, "profile.html", gin.H{
-			"Username":       username,
-			"ProfilePicture": profilePicture,
-			"Bio":            bio,
+			"Username":       user.Username,
+			"ProfilePicture": user.ProfilePicture,
+			"Bio":            user.Bio,
 			"Categories":     categories,
+			"user":           &user,
 		})
 	}
 }

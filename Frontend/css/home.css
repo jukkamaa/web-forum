@@ -40,8 +40,13 @@ html, body {
     width: 100%;
     z-index: 2;
     gap: 2rem;
-    justify-content: center;
-    align-items: center;
+    justify-content: flex-start;
+    align-items: flex-start;
+    padding: 2rem;
+}
+.container{
+    max-width: 1200px; 
+    padding-top: 1rem;
 }
 
 /* Filter Button Styles */
@@ -284,6 +289,21 @@ html, body {
     background-color: var(--border-color);
 }
 
+
+.view-post-container, .op-post, .replies-container{
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 2rem;
+}
+
+.post-last-row{
+    flex-direction: row;
+    justify-content: space-between;
+  
+}
+
+
 /* Card Body Padding */
 .card-body-custom {
     padding: 1.5rem;
@@ -355,7 +375,10 @@ html, body {
 /* Breadcrumb Styles */
 .breadcrumb-custom {
     margin-bottom: 1.5rem;
-    text-align: left;
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: flex-start;
 }
 
 .breadcrumb-custom .breadcrumb-item a {
@@ -459,7 +482,7 @@ html, body {
 
 /* Container Styles */
 .container-custom {
-    max-width: 800px;
+    max-width: 1200px;
     padding-top: 2rem;
 }
 
@@ -493,4 +516,93 @@ html, body {
 /* Max Width Container */
 .max-width-1200 {
     max-width: 1200px;
+}
+
+.rounded-circle{
+    width: 40px; 
+    height: 40px; 
+    object-fit: cover;
+}
+
+.squad-circle{
+    width: 40px; 
+    height: 40px; 
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.post-last-row {
+    width: 100%;
+    padding: 1rem 0;
+    margin-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
+/* Post and Reply Content Layout */
+.post-content-row1,
+.replies-content-row1 {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+}
+
+.post-content-row3,
+.replies-content-row3 {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+}
+
+.post-content-row3 .like-btn,
+.replies-content-row3 .like-btn {
+    margin-top: 0.5rem;
+}
+
+/* Ensure replies section has same width as post section */
+.op-post,
+.replies-container {
+    width: 100%;
+    max-width: none;
+}
+
+/* Reply form styling */
+.reply-form {
+    width: 100%;
+    margin-top: 1rem;
+    padding: 1rem;
+    background-color: var(--search-bg);
+    border-radius: 8px;
+}
+
+.reply-form h5 {
+    color: var(--text-color);
+    margin-bottom: 1rem;
+}
+
+.reply-form textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    resize: vertical;
+    font-size: 14px;
+}
+
+.reply-form textarea::placeholder {
+    color: var(--table-header);
+    font-size: 13px;
+}
+
+.reply-form textarea:focus {
+    outline: none;
+    border-color: var(--text-color);
+}
+
+/* Smaller reply form buttons */
+.reply-form .btn {
+    padding: 0.5rem 1rem;
+    font-size: 14px;
 }

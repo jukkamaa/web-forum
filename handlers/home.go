@@ -9,13 +9,29 @@ import (
 )
 
 type Note struct {
-	ID        int       `json:"id"`
-	Title     string    `json:"title"`
-	Content   string    `json:"content"`
-	Category  string    `json:"category"`
-	CreatedAt time.Time `json:"created_at"`
-	IsPublic  bool      `json:"is_public"`
-	Replies   int       `json:"replies"`
+	ID             int       `json:"id"`
+	Title          string    `json:"title"`
+	Content        string    `json:"content"`
+	Category       string    `json:"category"`
+	CreatedAt      time.Time `json:"created_at"`
+	IsPublic       bool      `json:"is_public"`
+	Replies        int       `json:"replies"`
+	Likes          int       `json:"likes"`
+	UserID         int       `json:"user_id"`
+	Username       string    `json:"username"`
+	ProfilePicture string    `json:"profile_picture"`
+}
+
+type Reply struct {
+	ID              int       `json:"id"`
+	PostID          int       `json:"post_id"`
+	ReplyUserID     int       `json:"reply_user_id"`
+	Content         string    `json:"content"`
+	CreatedAt       time.Time `json:"created_at"`
+	DaysAgo         int       `json:"days_ago"`
+	Likes           int       `json:"likes"`
+	ReplyUsername   string    `json:"reply_username"`
+	ReplyProfilePic string    `json:"reply_profile_pic"`
 }
 
 type Category struct {
@@ -23,11 +39,42 @@ type Category struct {
 	Color string `json:"color"`
 }
 
+type User struct {
+	ID             int    `json:"id"`
+	Username       string `json:"username"`
+	ProfilePicture string `json:"profile_picture"`
+	Bio            string `json:"bio"`
+}
+
+// Helper function to get user data from session
+func getUserFromSession(db *sql.DB, c *gin.Context) *User {
+	sessionToken, err := c.Cookie("session_token")
+	if err != nil {
+		return nil
+	}
+
+	var user User
+	query := `
+		SELECT users.id, users.username, users.profile_picture, users.bio
+		FROM users
+		JOIN sessions ON users.id = sessions.user_id
+		WHERE sessions.session_token = ?
+	`
+	err = db.QueryRow(query, sessionToken).Scan(&user.ID, &user.Username, &user.ProfilePicture, &user.Bio)
+	if err != nil {
+		return nil
+	}
+
+	return &user
+}
+
 func ShowCreateNotePage(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		categories := getCategories(db)
+		user := getUserFromSession(db, c)
 		c.HTML(http.StatusOK, "create_n.html", gin.H{
 			"Categories": categories,
+			"user":       user,
 		})
 	}
 }
@@ -35,8 +82,10 @@ func ShowCreateNotePage(db *sql.DB) gin.HandlerFunc {
 func ShowFilterSearchPage(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		categories := getCategories(db)
+		user := getUserFromSession(db, c)
 		c.HTML(http.StatusOK, "filter_search.html", gin.H{
 			"Categories": categories,
+			"user":       user,
 		})
 	}
 }
@@ -48,7 +97,21 @@ func CreateNote(db *sql.DB) gin.HandlerFunc {
 		category := c.PostForm("category")
 		isPublic := c.PostForm("is_public") == "on"
 
-		_, err := db.Exec(`INSERT INTO notes (title, content, category, is_public) VALUES (?, ?, ?, ?)`, title, content, category, isPublic)
+		// Get user ID from session
+		sessionToken, err := c.Cookie("session_token")
+		if err != nil {
+			c.Redirect(http.StatusSeeOther, "/login")
+			return
+		}
+
+		var userID int
+		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
+		if err != nil {
+			c.Redirect(http.StatusSeeOther, "/login")
+			return
+		}
+
+		_, err = db.Exec(`INSERT INTO notes (title, content, category, is_public, user_id) VALUES (?, ?, ?, ?, ?)`, title, content, category, isPublic, userID)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create post"})
 			return
@@ -72,26 +135,33 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 			// For liked posts, return empty array and let template handle the message
 			notes = []Note{}
 		} else {
-			// Build SQL query based on filters
-			query := "SELECT id, title, content, category, is_public, created_at FROM notes WHERE 1=1"
+			// Build SQL query based on filters with JOIN to get user information and count likes
+			query := `SELECT notes.id, notes.title, notes.content, notes.category, notes.is_public, notes.created_at, notes.user_id, users.username, users.profile_picture,
+				  COALESCE(like_counts.like_count, 0) as likes,
+				  COALESCE(reply_counts.reply_count, 0) as replies
+				  FROM notes 
+				  LEFT JOIN users ON notes.user_id = users.id 
+				  LEFT JOIN (SELECT post_id, COUNT(*) as like_count FROM likes GROUP BY post_id) like_counts ON notes.id = like_counts.post_id
+				  LEFT JOIN (SELECT post_id, COUNT(*) as reply_count FROM replies GROUP BY post_id) reply_counts ON notes.id = reply_counts.post_id
+				  WHERE 1=1`
 			args := []interface{}{}
 
 			// Add category filter if specified
 			if category != "" && category != "categories" {
-				query += " AND category = ?"
+				query += " AND notes.category = ?"
 				args = append(args, category)
 			}
 
 			// Add ordering based on filter type
 			switch filterType {
 			case "latest":
-				query += " ORDER BY created_at DESC"
+				query += " ORDER BY notes.created_at DESC"
 			case "top":
-				query += " ORDER BY id DESC" // You can modify this based on your ranking logic
+				query += " ORDER BY notes.id DESC" // You can modify this based on your ranking logic
 			case "all":
-				query += " ORDER BY created_at DESC"
+				query += " ORDER BY notes.created_at DESC"
 			default:
-				query += " ORDER BY created_at DESC"
+				query += " ORDER BY notes.created_at DESC"
 			}
 
 			rows, err := db.Query(query, args...)
@@ -103,12 +173,10 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 
 			for rows.Next() {
 				var note Note
-				if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.IsPublic, &note.CreatedAt); err != nil {
+				if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.IsPublic, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Replies); err != nil {
 					c.JSON(http.StatusInternalServerError, gin.H{"error": "Error while scanning posts"})
 					return
 				}
-				// Set replies count to 0 for now (TODO: implement replies table)
-				note.Replies = 0
 				notes = append(notes, note)
 			}
 		}
@@ -116,11 +184,15 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 		// Get categories dynamically (you can add categories later)
 		categories := getCategories(db)
 
+		// Get user data for header
+		user := getUserFromSession(db, c)
+
 		c.HTML(http.StatusOK, "home.html", gin.H{
 			"Notes":           notes,
 			"Categories":      categories,
 			"CurrentFilter":   filterType,
 			"CurrentCategory": category,
+			"user":            user,
 		})
 	}
 }
@@ -164,8 +236,15 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 		id := c.Param("id")
 
 		var note Note
-		query := "SELECT id, title, content, category, created_at FROM notes WHERE id = ?"
-		err := db.QueryRow(query, id).Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.CreatedAt)
+		query := `SELECT notes.id, notes.title, notes.content, notes.category, notes.created_at, notes.user_id, users.username, users.profile_picture,
+			  COALESCE(like_counts.like_count, 0) as likes,
+			  COALESCE(reply_counts.reply_count, 0) as replies
+			  FROM notes 
+			  LEFT JOIN users ON notes.user_id = users.id 
+			  LEFT JOIN (SELECT post_id, COUNT(*) as like_count FROM likes GROUP BY post_id) like_counts ON notes.id = like_counts.post_id
+			  LEFT JOIN (SELECT post_id, COUNT(*) as reply_count FROM replies GROUP BY post_id) reply_counts ON notes.id = reply_counts.post_id
+			  WHERE notes.id = ?`
+		err := db.QueryRow(query, id).Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Replies)
 		if err != nil {
 			c.HTML(http.StatusNotFound, "404.html", nil)
 			return
@@ -174,19 +253,46 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 		// Get categories for sidebar
 		categories := getCategories(db)
 
-		// Count replies for this post (currently 0 since no replies table exists)
-		var repliesCount int = 0
-		// TODO: When replies table is implemented, use:
-		// db.QueryRow("SELECT COUNT(*) FROM comments WHERE post_id = ?", id).Scan(&repliesCount)
+		// Fetch replies for this post
+		var replies []Reply
+		repliesQuery := `SELECT replies.id, replies.post_id, replies.user_id, replies.content, replies.created_at, users.username, users.profile_picture,
+					 COALESCE(reply_like_counts.like_count, 0) as likes
+					 FROM replies 
+					 LEFT JOIN users ON replies.user_id = users.id 
+					 LEFT JOIN (SELECT reply_id, COUNT(*) as like_count FROM reply_likes GROUP BY reply_id) reply_like_counts ON replies.id = reply_like_counts.reply_id
+					 WHERE replies.post_id = ? 
+					 ORDER BY replies.created_at ASC`
+
+		replyRows, err := db.Query(repliesQuery, id)
+		if err == nil {
+			defer replyRows.Close()
+			for replyRows.Next() {
+				var reply Reply
+				if err := replyRows.Scan(&reply.ID, &reply.PostID, &reply.ReplyUserID, &reply.Content, &reply.CreatedAt, &reply.ReplyUsername, &reply.ReplyProfilePic, &reply.Likes); err == nil {
+					// Calculate days ago
+					reply.DaysAgo = int(time.Since(reply.CreatedAt).Hours() / 24)
+					replies = append(replies, reply)
+				}
+			}
+		}
+
+		// Get user data for header
+		user := getUserFromSession(db, c)
 
 		c.HTML(http.StatusOK, "post.html", gin.H{
-			"PostTitle":   note.Title,
-			"PostContent": note.Content,
-			"Category":    note.Category,
-			"CreatedAt":   note.CreatedAt,
-			"Categories":  categories,
-			"replies":     repliesCount,
-			"likes":       0, // placeholder for likes
+			"PostID":         note.ID,
+			"PostTitle":      note.Title,
+			"PostContent":    note.Content,
+			"Category":       note.Category,
+			"CreatedAt":      note.CreatedAt,
+			"Categories":     categories,
+			"replies":        note.Replies,
+			"likes":          note.Likes,
+			"Replies":        replies,
+			"user":           user,
+			"username":       note.Username,
+			"UserID":         note.UserID,
+			"ProfilePicture": note.ProfilePicture,
 		})
 	}
 }
@@ -204,5 +310,131 @@ func PreviewSharedNote(db *sql.DB) gin.HandlerFunc {
 		}
 
 		c.HTML(http.StatusOK, "preview.html", note)
+	}
+}
+
+// ToggleLike handles like/unlike for posts
+func ToggleLike(db *sql.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		postID := c.Param("id")
+
+		// Get user ID from session
+		sessionToken, err := c.Cookie("session_token")
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Please login to like posts"})
+			return
+		}
+
+		var userID int
+		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Please login to like posts"})
+			return
+		}
+
+		// Check if user already liked this post
+		var existingID int
+		err = db.QueryRow("SELECT id FROM likes WHERE post_id = ? AND user_id = ?", postID, userID).Scan(&existingID)
+
+		if err == sql.ErrNoRows {
+			// User hasn't liked, so add like
+			_, err = db.Exec("INSERT INTO likes (post_id, user_id) VALUES (?, ?)", postID, userID)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to like post"})
+				return
+			}
+			c.JSON(http.StatusOK, gin.H{"liked": true})
+		} else if err == nil {
+			// User already liked, so remove like
+			_, err = db.Exec("DELETE FROM likes WHERE post_id = ? AND user_id = ?", postID, userID)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to unlike post"})
+				return
+			}
+			c.JSON(http.StatusOK, gin.H{"liked": false})
+		} else {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
+		}
+	}
+}
+
+// CreateReply handles reply submission
+func CreateReply(db *sql.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		postID := c.Param("id")
+		content := c.PostForm("reply")
+
+		if content == "" {
+			c.Redirect(http.StatusSeeOther, "/post/"+postID)
+			return
+		}
+
+		// Get user ID from session
+		sessionToken, err := c.Cookie("session_token")
+		if err != nil {
+			c.Redirect(http.StatusSeeOther, "/login")
+			return
+		}
+
+		var userID int
+		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
+		if err != nil {
+			c.Redirect(http.StatusSeeOther, "/login")
+			return
+		}
+
+		// Insert reply
+		_, err = db.Exec("INSERT INTO replies (post_id, user_id, content) VALUES (?, ?, ?)", postID, userID, content)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create reply"})
+			return
+		}
+
+		c.Redirect(http.StatusSeeOther, "/post/"+postID)
+	}
+}
+
+// ToggleReplyLike handles like/unlike for replies
+func ToggleReplyLike(db *sql.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		replyID := c.Param("id")
+
+		// Get user ID from session
+		sessionToken, err := c.Cookie("session_token")
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Please login to like replies"})
+			return
+		}
+
+		var userID int
+		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Please login to like replies"})
+			return
+		}
+
+		// Check if user already liked this reply
+		var existingID int
+		err = db.QueryRow("SELECT id FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID).Scan(&existingID)
+
+		if err == sql.ErrNoRows {
+			// User hasn't liked, so add like
+			_, err = db.Exec("INSERT INTO reply_likes (reply_id, user_id) VALUES (?, ?)", replyID, userID)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to like reply"})
+				return
+			}
+			c.JSON(http.StatusOK, gin.H{"liked": true})
+		} else if err == nil {
+			// User already liked, so remove like
+			_, err = db.Exec("DELETE FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to unlike reply"})
+				return
+			}
+			c.JSON(http.StatusOK, gin.H{"liked": false})
+		} else {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
+		}
 	}
 }

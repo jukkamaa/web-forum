@@ -19,14 +19,14 @@ func ShowEditProfilePage(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
-		var username, profilePic, bio string
+		var user User
 		query := `
-			SELECT users.username, users.profile_picture, users.bio
+			SELECT users.id, users.username, users.profile_picture, users.bio
 			FROM users
 			JOIN sessions ON users.id = sessions.user_id
 			WHERE sessions.session_token = ?
 		`
-		err = db.QueryRow(query, sessionToken).Scan(&username, &profilePic, &bio)
+		err = db.QueryRow(query, sessionToken).Scan(&user.ID, &user.Username, &user.ProfilePicture, &user.Bio)
 		if err != nil {
 			c.Redirect(http.StatusSeeOther, "/login")
 			return
@@ -36,10 +36,11 @@ func ShowEditProfilePage(db *sql.DB) gin.HandlerFunc {
 		categories := getCategories(db)
 
 		c.HTML(http.StatusOK, "profile_edit.html", gin.H{
-			"Username":       username,
-			"ProfilePicture": profilePic,
-			"Bio":            bio,
+			"Username":       user.Username,
+			"ProfilePicture": user.ProfilePicture,
+			"Bio":            user.Bio,
 			"Categories":     categories,
+			"user":           &user,
 		})
 	}
 }
