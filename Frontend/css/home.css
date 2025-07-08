@@ -290,11 +290,22 @@ html, body {
 }
 
 
-.view-post-container, .op-post, .replies-container{
-    display: flex;
-    flex-direction: column;
-    align-items: start;
-    gap: 2rem;
+
+
+.op-post {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1.5rem;
+    background-color: rgba(169, 179, 136, 0.05);
+    margin-bottom: 2rem;
+}
+
+.replies-container {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1.5rem;
+    background-color: rgba(169, 179, 136, 0.05);
+    margin-bottom: 2rem;
 }
 
 .post-last-row{
@@ -539,18 +550,75 @@ html, body {
 }
 
 /* Post and Reply Content Layout */
+.post-content .row,
+.replies-content .row {
+    width: 100%;
+    margin: 0;
+    display: flex;
+    align-items: flex-start;
+}
+
+.post-content .col-auto,
+.replies-content .col-auto {
+    flex: 0 0 auto;
+    padding-right: 1rem;
+}
+
+.post-content .col,
+.replies-content .col {
+    flex: 1 1 0%;
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+
 .post-content-row1,
 .replies-content-row1 {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-width: 100%;
+    box-sizing: border-box;
+    flex: 1;
+    margin-bottom: 0.5rem;
+}
+
+/* Force the flex item to expand and push content to edges */
+.post-content-row1 h5,
+.replies-content-row1 h5 {
+    flex-grow: 0;
+    flex-shrink: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.post-content-row1 small,
+.replies-content-row1 small {
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin-left: auto;
 }
 
 .post-content-row3,
 .replies-content-row3 {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+}
+
+.like-container {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+}
+
+.like-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .post-content-row3 .like-btn,
@@ -563,6 +631,11 @@ html, body {
 .replies-container {
     width: 100%;
     max-width: none;
+}
+
+.post-content,
+.replies-content {
+    width: 100%;
 }
 
 /* Reply form styling */
@@ -605,4 +678,13 @@ html, body {
 .reply-form .btn {
     padding: 0.5rem 1rem;
     font-size: 14px;
+}
+
+/* Horizontal rule styling */
+hr {
+    border: none;
+    height: 1px;
+    background-color: var(--border-color);
+    margin: 1rem 0;
+    opacity: 0.6;
 }

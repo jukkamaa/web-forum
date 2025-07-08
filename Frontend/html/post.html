@@ -22,7 +22,6 @@
                 </ol>
             </nav>
             
-            <div class="view-post-container">
             <div class="op-post">
                 <div class="post-header">
                     <p class="tags-highlight">{{ .tags }}</p>
@@ -36,7 +35,7 @@
                             <img src="{{ .ProfilePicture }}" class="squad-circle">
                         </div>
                         <div class="col">
-                        <div class="post-content-row1 d-flex align-items-center justify-content-between">
+                        <div class="post-content-row1">
                             <h5 class="mb-0">{{ if .username }}{{ .username }}{{ else }}User{{ end }}</h5>
                             <small class="text-light">{{ .days_ago }}</small>
                         </div>
@@ -44,13 +43,12 @@
                             <p>{{ .PostContent }}</p>
                         </div>
                         <div class="post-content-row3">
-                            <div class="d-flex align-items-center justify-content-end">
-                                <button class="btn btn-link p-0 like-btn text-decoration-none text-light d-flex align-items-center gap-1" data-post-id="{{ .PostID }}" onclick="toggleLike('post', '{{ .PostID }}')">
+                            <div class="like-container">
+                                <button class="btn btn-link p-0 like-btn text-decoration-none text-light" data-post-id="{{ .PostID }}" onclick="toggleLike('post', '{{ .PostID }}')">
                                     <img src="/assets/liked.png" alt="Like" style="width: 16px; height: 16px;">
                                     <span id="post-likes-{{ .PostID }}">{{ .likes }}</span>
                                 </button>
                             </div>                            
-                        </div>
                         </div>
                     </div>
                 </div>
@@ -66,7 +64,7 @@
                             <img src="{{ .ReplyProfilePic }}" class="squad-circle">
                         </div>
                         <div class="col">
-                            <div class="replies-content-row1 d-flex align-items-center justify-content-between">
+                            <div class="replies-content-row1">
                                 <h5 class="mb-0">{{ .ReplyUsername }}</h5>
                                 <small class="text-light">{{ .DaysAgo }} days ago</small>
                             </div>
@@ -74,8 +72,8 @@
                                 <p>{{ .Content }}</p>
                             </div>
                             <div class="replies-content-row3">
-                                <div class="d-flex align-items-center justify-content-end">
-                                    <button class="btn btn-link p-0 like-btn text-decoration-none text-light d-flex align-items-center gap-1" onclick="toggleLike('reply', '{{ .ID }}')">
+                                <div class="like-container">
+                                    <button class="btn btn-link p-0 like-btn text-decoration-none text-light" onclick="toggleLike('reply', '{{ .ID }}')">
                                         <img src="/assets/liked.png" alt="Like" style="width: 16px; height: 16px;">
                                         <span id="reply-likes-{{ .ID }}">{{ .Likes }}</span>
                                     </button>
@@ -101,16 +99,14 @@
                  <form action="/post/{{ .PostID }}/reply" method="POST">
                      <textarea name="reply" id="reply" placeholder="Reply to the post" required></textarea>
                      <div class="mt-2">
-                         <button type="submit" class="btn btn-dark btn-lg px-4">Reply</button>
-                         <button type="button" class="btn btn-secondary btn-lg px-4 ms-2" onclick="toggleReplyForm()">Cancel</button>
+                         <button type="submit" class="btn btn-dark">Reply</button>
+                         <button type="button" class="btn btn-secondary ms-2" onclick="toggleReplyForm()">Cancel</button>
                      </div>
                  </form>
              </div>
-            </div>
         </div>
     </div>
 
-    {{ template "footer.html" }}
 
     <script>
         function toggleLike(type, id) {
