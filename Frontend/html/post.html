@@ -13,42 +13,41 @@
 
     <div class="page-container">
         <div class="container">
-            <!-- Breadcrumb -->
-            <nav aria-label="breadcrumb" class="breadcrumb-custom">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="/">Categories</a></li>
-                    <li class="breadcrumb-item"><a href="/?category={{ .Category }}">{{ .Category }}</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">{{ .PostTitle }}</li>
-                </ol>
-            </nav>
-            
             <div class="op-post">
                 <div class="post-header">
-                    <p class="tags-highlight">{{ .tags }}</p>
-                    <h1>{{ .PostTitle }}</h1>
-                    <p>{{ if eq .replies 0 }}replies{{ else }}{{ .replies }} replies{{ end }} • {{ .likes }} likes • {{ .CreatedAt.Format "02.01.06 15:04" }}</p>
+                    <h4>{{ .PostTitle }}</h4>
+                    <p>
+                        {{ range .Categories }}
+                            {{ if eq .Name $.Category }}
+                                <span class="category-badge" data-color="{{ .Color }}">{{ .Name }}</span>  
+                            {{ end }}
+                        {{ end }}
+                        {{ if eq .replies 0 }}replies{{ else }}{{ .replies }} replies{{ end }} • {{ .likes }} likes • {{ .CreatedAt.Format "02.01.06 15:04" }}
+                    </p>
                     <hr>
                 </div>
+                <br>
                 <div class="post-content">
                     <div class="row">
                         <div class="col-auto">
                             <img src="{{ .ProfilePicture }}" class="squad-circle">
                         </div>
                         <div class="col">
-                        <div class="post-content-row1">
-                            <h5 class="mb-0">{{ if .username }}{{ .username }}{{ else }}User{{ end }}</h5>
-                            <small class="text-light">{{ .days_ago }}</small>
-                        </div>
-                        <div class="post-content-row2">
-                            <p>{{ .PostContent }}</p>
-                        </div>
-                        <div class="post-content-row3">
-                            <div class="like-container">
-                                <button class="btn btn-link p-0 like-btn text-decoration-none text-light" data-post-id="{{ .PostID }}" onclick="toggleLike('post', '{{ .PostID }}')">
-                                    <img src="/assets/liked.png" alt="Like" style="width: 16px; height: 16px;">
-                                    <span id="post-likes-{{ .PostID }}">{{ .likes }}</span>
-                                </button>
-                            </div>                            
+                            <div class="post-content-row1">
+                                <h5 class="mb-0">{{ if .username }}{{ .username }}{{ else }}User{{ end }}</h5>
+                                <small class="text-light">{{ .days_ago }}</small>
+                            </div>
+                            <div class="post-content-row2">
+                                <p>{{ .PostContent }}</p>
+                            </div>
+                            <div class="post-content-row3">
+                                <div class="like-container">
+                                    <button class="btn btn-link p-0 like-btn text-decoration-none text-light" data-post-id="{{ .PostID }}" onclick="toggleLike('post', '{{ .PostID }}')">
+                                        <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
+                                        <span id="post-likes-{{ .PostID }}">{{ .likes }}</span>
+                                    </button>
+                                </div>                            
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -57,25 +56,26 @@
                 <div class="replies-header text-decoration-none text-light">
                     <p class="text-white fw-semibold">{{ if eq .replies 0 }}replies{{ else }}{{ .replies }} replies{{ end }} </p>
                 </div>
-                {{ range .Replies }}
+                <br>
+                {{ range $index, $reply := .Replies }}
                 <div class="replies-content">
                     <div class="row">
                         <div class="col-auto">
-                            <img src="{{ .ReplyProfilePic }}" class="squad-circle">
+                            <img src="{{ $reply.ReplyProfilePic }}" class="squad-circle">
                         </div>
                         <div class="col">
                             <div class="replies-content-row1">
-                                <h5 class="mb-0">{{ .ReplyUsername }}</h5>
-                                <small class="text-light">{{ .DaysAgo }} days ago</small>
+                                <h5 class="mb-0">{{ $reply.ReplyUsername }}</h5>
+                                <small class="text-light">{{ $reply.DaysAgo }} days ago</small>
                             </div>
                             <div class="replies-content-row2">
-                                <p>{{ .Content }}</p>
+                                <p>{{ $reply.Content }}</p>
                             </div>
                             <div class="replies-content-row3">
                                 <div class="like-container">
-                                    <button class="btn btn-link p-0 like-btn text-decoration-none text-light" onclick="toggleLike('reply', '{{ .ID }}')">
-                                        <img src="/assets/liked.png" alt="Like" style="width: 16px; height: 16px;">
-                                        <span id="reply-likes-{{ .ID }}">{{ .Likes }}</span>
+                                    <button class="btn btn-link p-0 like-btn text-decoration-none text-light" onclick="toggleLike('reply', '{{ $reply.ID }}')">
+                                        <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
+                                        <span id="reply-likes-{{ $reply.ID }}">{{ $reply.Likes }}</span>
                                     </button>
                                 </div>
                             </div>
@@ -109,6 +109,15 @@
 
 
     <script>
+        // Set background color for category badge
+        document.addEventListener('DOMContentLoaded', function() {
+            const categoryBadge = document.querySelector('.category-badge[data-color]');
+            if (categoryBadge) {
+                const color = categoryBadge.getAttribute('data-color');
+                categoryBadge.style.backgroundColor = color;
+            }
+        });
+
         function toggleLike(type, id) {
             const url = type === 'post' ? `/post/${id}/like` : `/reply/${id}/like`;
             

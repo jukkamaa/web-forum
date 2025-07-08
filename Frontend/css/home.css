@@ -1,4 +1,4 @@
-/* CSS Variables - Define at the top for consistency */
+/* CSS Variables */
 :root {
     --bg-color: #5F6F52;
     --text-color: #FEFAE0;
@@ -13,6 +13,27 @@
     --form-label: #fcf9eb;
     --button-bg: #ebe8d1;
     --white: white;
+    --grey: #424242;
+    --grey2: #535353;
+
+    --post-header-color: #2e3b23;
+}
+
+:root {
+
+    --post-p-size: 14px;
+    --post-h-size: 16px;
+    --replies-p-size: 14px;
+    --postPage-username-size: 14px;
+    --postHeader-p-size: 14px;
+
+    --replies-content-size: 14px;
+
+    --card-header-primary-size: 15px;
+    --filter-buttons-size: 16px;
+    --card-replies-val-size: 14px;
+    --card-activity-val-size: 14px;
+
 }
 
 * {
@@ -20,7 +41,7 @@
 }
 
 html, body {
-    height: 100%;
+    min-height: 100vh;
     margin: 0;
     display: flex;
     flex-direction: column;
@@ -30,7 +51,6 @@ html, body {
 }
 
 .page-container {
-    height: 100%;
     background-color: var(--bg-color);
     position: relative;
     flex: 1;
@@ -56,7 +76,7 @@ html, body {
     border: none !important;
     border-radius: 6px !important;
     transition: all 0.2s ease;
-    font-size: 1rem !important;
+    font-size: var(--filter-buttons-size) !important;
 }
 
 .filter-btn:hover {
@@ -157,6 +177,7 @@ html, body {
 /* Text Colors */
 .text-primary { color: var(--bg-color) !important; }
 .text-secondary { color: var(--border-color) !important; }
+.text-tertiary { color: var(--grey2) !important; }
 .text-light { color: var(--text-color) !important; }
 .text-dark { color: var(--footer-text) !important; }
 .text-accent { color: var(--accent-color) !important; }
@@ -252,6 +273,15 @@ html, body {
     border-bottom: 1px solid var(--border-color);
     border-radius: 8px 8px 0 0;
     padding: 1rem 1.5rem;
+    font-size: var(--card-header-primary-size);
+}
+
+.card-replies-val {
+    font-size: var(--card-replies-val-size);
+}
+
+.card-activity-val {
+    font-size: var(--card-activity-val-size);
 }
 
 /* Navigation Styles */
@@ -296,7 +326,7 @@ html, body {
     border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 1.5rem;
-    background-color: rgba(169, 179, 136, 0.05);
+    background-color: var(--text-color);
     margin-bottom: 2rem;
 }
 
@@ -304,8 +334,54 @@ html, body {
     border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 1.5rem;
-    background-color: rgba(169, 179, 136, 0.05);
+    background-color: var(--text-color);
     margin-bottom: 2rem;
+}
+
+/* Text colors for post containers to match home page */
+.op-post h4 {
+    color: var(--post-header-color) !important;
+    font-size: var(--post-h-size);
+}
+
+.op-post h5,
+.op-post p,
+.replies-container h5,
+.replies-container p {
+    color: var(--grey) !important;
+}
+
+.op-post small,
+.replies-container small,
+.op-post .text-light,
+.replies-container .text-light {
+    color: var(--accent-color) !important;
+}
+
+.replies-container .text-white {
+    color: var(--bg-color) !important;
+}
+
+/* Preserve paragraph formatting and line breaks */
+.op-post .post-content-row2 p {
+    white-space: pre-line;
+    line-height: 1.6;
+    margin-bottom: 0.5rem;
+    padding-right: 2rem;
+    font-size: var(--post-p-size);
+}
+
+.replies-container .replies-content-row2 p {
+    white-space: pre-line;
+    line-height: 1.6;
+    margin-bottom: 0.5rem;
+    padding-right: 2rem;
+    font-size: var(--replies-p-size);
+}
+
+/* Update return and reply button colors */
+.post-last-row .text-light {
+    color: var(--text-color) !important;
 }
 
 .post-last-row{
@@ -383,26 +459,26 @@ html, body {
     color: var(--text-color);
 }
 
-/* Breadcrumb Styles */
-.breadcrumb-custom {
-    margin-bottom: 1.5rem;
-    display: flex;
-    flex-direction: row;
-    justify-content: flex-start;
-    align-items: flex-start;
+/* Post header paragraph styling */
+.post-header p {
+    font-size: var(--postHeader-p-size);
 }
 
-.breadcrumb-custom .breadcrumb-item a {
-    color: var(--text-color);
-    text-decoration: none;
+.replies-header p {
+    font-size: var(--postHeader-p-size);
 }
 
-.breadcrumb-custom .breadcrumb-item.active {
-    color: var(--text-color);
-}
-
-.breadcrumb-custom .breadcrumb-item + .breadcrumb-item::before {
-    color: var(--text-color);
+/* Category badge styling */
+.category-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-right: 4px;
 }
 
 /* Header Search Styles */
@@ -542,11 +618,15 @@ html, body {
     border-radius: 10px;
 }
 
+/* Align profile picture with post title */
+.op-post .post-content .col-auto img.squad-circle {
+    margin-top: -2.5rem;
+}
+
 .post-last-row {
     width: 100%;
-    padding: 1rem 0;
-    margin-top: 1rem;
-    border-top: 1px solid var(--border-color);
+    padding: 0.5rem 0;
+    margin-top: 0.5rem;
 }
 
 /* Post and Reply Content Layout */
@@ -557,8 +637,12 @@ html, body {
     display: flex;
     align-items: flex-start;
 }
+.col-auto {
+    align-items: flex-start;
+    justify-content: flex-start;
+}
 
-.post-content .col-auto,
+.post-content 
 .replies-content .col-auto {
     flex: 0 0 auto;
     padding-right: 1rem;
@@ -589,7 +673,7 @@ html, body {
 .replies-content-row1 h5 {
     flex-grow: 0;
     flex-shrink: 0;
-    font-size: 1rem;
+    font-size: var(--postPage-username-size);
     font-weight: 600;
 }
 
@@ -623,7 +707,7 @@ html, body {
 
 .post-content-row3 .like-btn,
 .replies-content-row3 .like-btn {
-    margin-top: 0.5rem;
+    margin-top: 0;
 }
 
 /* Ensure replies section has same width as post section */
@@ -636,6 +720,12 @@ html, body {
 .post-content,
 .replies-content {
     width: 100%;
+    font-size: var(--replies-content-size);
+}
+
+/* Add spacing between individual replies, but not after the last one */
+.replies-content:not(:last-child) {
+    margin-bottom: 2rem;
 }
 
 /* Reply form styling */
@@ -643,7 +733,7 @@ html, body {
     width: 100%;
     margin-top: 1rem;
     padding: 1rem;
-    background-color: var(--search-bg);
+    background-color: var(--border-color);
     border-radius: 8px;
 }
 
@@ -656,9 +746,9 @@ html, body {
     width: 100%;
     min-height: 100px;
     padding: 0.75rem;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--text-color);
     border-radius: 4px;
-    background-color: var(--bg-color);
+    background-color: var(--border-color);
     color: var(--text-color);
     resize: vertical;
     font-size: 14px;
@@ -674,11 +764,29 @@ html, body {
     border-color: var(--text-color);
 }
 
-/* Smaller reply form buttons */
+/* Reply form buttons with new styling */
 .reply-form .btn {
+    background-color: var(--text-color) !important;
+    color: var(--bg-color) !important;
+    border: none !important;
+    border-radius: 6px;
+    font-size: 0.875rem;
     padding: 0.5rem 1rem;
-    font-size: 14px;
+    transition: transform 0.2s ease;
 }
+
+.reply-form .btn:hover {
+    transform: translateY(-2px);
+}
+
+/* Ensure both Reply and Cancel buttons have the same styling */
+.reply-form .btn-dark,
+.reply-form .btn-secondary {
+    background-color: var(--text-color) !important;
+    color: var(--bg-color) !important;
+    border: none !important;
+}
+
 
 /* Horizontal rule styling */
 hr {
@@ -688,3 +796,4 @@ hr {
     margin: 1rem 0;
     opacity: 0.6;
 }
+
