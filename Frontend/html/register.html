@@ -7,8 +7,13 @@
     <div class="page-container">
         <div class="container-fluid d-flex justify-content-center align-items-center min-vh-100">
             <div style="width: 450px;">
-                <div class="card shadow" style="border:none; background-color: #A9B388;">
+                <div class="card shadow card-auth">
                     <div class="card-body p-5">
+                        <!-- Header -->
+                        <div class="text-center mb-4">
+                            <h2 class="mb-3 form-title">Create Account</h2>
+                        </div>
+                        
                         <!-- Flash Message -->
                         {{ if .flash }}
                             <div class="alert alert-danger" role="alert">
@@ -21,42 +26,38 @@
                             
                             <!-- Email Field -->
                             <div class="mb-3">
-                                <label for="email" class="form-label mb-2" style="color: #fcf9eb; font-size: 16px;">Email</label>
+                                <label for="email" class="form-label mb-2 form-label-custom">Email</label>
                                 <input type="email" 
                                        name="email" 
                                        id="email" 
-                                       class="form-control form-control-lg text-light" 
-                                       required
-                                       style="border-radius: 2px; box-shadow: none; border:none; background-color: #5F6F52; font-size: 16px; padding-top: 13px; padding-bottom: 15px;">
+                                       class="form-control form-control-lg text-light form-input" 
+                                       required>
                             </div>
 
                             <!-- Username Field -->
                             <div class="mb-3">
-                                <label for="username" class="form-label mb-2" style="color: #fcf9eb; font-size: 16px;">Username</label>
+                                <label for="username" class="form-label mb-2 form-label-custom">Username</label>
                                 <input type="text" 
                                        name="username" 
                                        id="username" 
-                                       class="form-control form-control-lg text-light" 
-                                       required
-                                       style="border-radius: 2px; box-shadow: none; border:none; background-color: #5F6F52; font-size: 16px; padding-top: 13px; padding-bottom: 15px;">
+                                       class="form-control form-control-lg text-light form-input" 
+                                       required>
                             </div>
 
                             <!-- Password Field -->
                             <div class="mb-3">
-                                <label for="password" class="form-label mb-2" style="color: #fcf9eb; font-size: 16px;">Password</label>
+                                <label for="password" class="form-label mb-2 form-label-custom">Password</label>
                                 <input type="password" 
                                        name="password" 
                                        id="password" 
-                                       class="form-control form-control-lg text-light" 
-                                       required
-                                       style="border-radius: 2px; box-shadow: none; border: none; background-color: #5F6F52; font-size: 16px; padding-top: 13px; padding-bottom: 15px;">
+                                       class="form-control form-control-lg text-light form-input" 
+                                       required>
                             </div>
 
                             <!-- Register Button -->
                             <div class="d-grid mb-4" style="margin-top: 2.25rem;">
                                 <button type="submit" 
-                                        class="btn btn-light btn-lg fw-semibold"
-                                        style="border-radius: 2px; padding: 15px; border: none; background-color: #ebe8d1; color: #5F6F52; font-size: 16px;">
+                                        class="btn btn-form btn-lg fw-semibold">
                                     Register
                                 </button>
                             </div>
@@ -64,7 +65,7 @@
 
                         <!-- Login link -->
                         <div class="text-center">
-                            <p class="mb-0" style="color: #fcf9eb; font-size: 14px; margin-top: 1.5rem;">Already have an account? <a href="/login" class="text-primary text-decoration-none" style="color: #FEFAE0;">Log in here</a></p>
+                            <p class="mb-0 form-text" style="margin-top: 1.5rem;">Already have an account? <a href="/login" class="text-decoration-none" style="color: #007bff !important;">Log in here</a></p>
                         </div>
                     </div>
                 </div>

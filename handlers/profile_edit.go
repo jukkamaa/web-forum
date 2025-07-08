@@ -32,10 +32,14 @@ func ShowEditProfilePage(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
+		// Get categories for sidebar
+		categories := getCategories(db)
+
 		c.HTML(http.StatusOK, "profile_edit.html", gin.H{
 			"Username":       username,
 			"ProfilePicture": profilePic,
 			"Bio":            bio,
+			"Categories":     categories,
 		})
 	}
 }

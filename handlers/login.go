@@ -1,10 +1,9 @@
 package handlers
 
 import (
-	"net/http"
-
 	"database/sql"
 	"literary-lions/cookiejar"
+	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"

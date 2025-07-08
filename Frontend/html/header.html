@@ -1,30 +1,21 @@
-<style>
-    .search-input::placeholder {
-        color: #E8E8E8 !important;
-        opacity: 0.8;
-    }
-</style>
-<header class="navbar navbar-expand-lg sticky-top" style="background-color: #5F6F52; padding: 0.75rem 0; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);">
+<header class="navbar navbar-expand-lg sticky-top bg-primary shadow-sm" style="padding: 0.75rem 0;">
     <div class="container" style="max-width: 1200px;">
         <!-- Logo -->
-        <a class="navbar-brand fw-bold" href="/" style="color: #FEFAE0; font-size: 1.5rem; letter-spacing: 1px;">
+        <a class="navbar-brand fw-bold text-light" href="/" style="font-size: 1.5rem; letter-spacing: 1px;">
             LIONS
         </a>
 
         <!-- Search Bar (Center) -->
-        <div class="d-flex align-items-center mx-auto" style="max-width: 500px; width: 100%;">
-            <div class="input-group" style="border-radius: 6px; overflow: hidden; height: 40px;">
-                <span class="input-group-text d-flex align-items-center justify-content-center" style="background-color: #3C4B35; border: none; padding: 0; width: 50px; height: 100%;">
-                    <a href="/search_result" class="d-flex align-items-center justify-content-center" style="width: 100%; height: 100%; text-decoration: none;">
+        <div class="d-flex align-items-center mx-auto search-container">
+            <div class="input-group search-input-group">
+                <span class="input-group-text search-input-icon">
+                    <a href="/search_result" class="d-flex align-items-center justify-content-center w-100 h-100 text-decoration-none">
                         <img src="/assets/search.png" alt="Search" width="18" height="18">
                     </a>
                 </span>
-                <input type="text" 
-                       class="form-control search-input" 
-                       placeholder="Search" 
-                       style="border: none; background-color: #3C4B35; color: #FEFAE0; font-size: 14px; padding: 0 0.75rem; height: 100%; line-height: 1.5;">
-                <a href="/filter_search" class="input-group-text d-flex align-items-center justify-content-center" style="background-color: #3C4B35; border: none; cursor: pointer; padding: 0; width: 50px; height: 100%; text-decoration: none;">
-                        <img src="/assets/filter.png" alt="Filter" width="18" height="18">
+                <input type="text" class="form-control search-input-field" placeholder="Search">
+                <a href="/filter_search" class="input-group-text search-input-icon text-decoration-none">
+                    <img src="/assets/filter.png" alt="Filter" width="18" height="18">
                 </a>
             </div>
         </div>
@@ -32,48 +23,40 @@
         <!-- Navigation Menu -->
         <div class="d-flex align-items-center gap-2">
             <!-- Create new post -->
-            <a href="/create" class="btn btn-link p-2" style="border: none; opacity: 0.8;">
+            <a href="/create" class="btn btn-link p-2 border-0" style="opacity: 0.8;">
                 <img src="/assets/new_post.png" alt="New Post" width="26" height="26">
             </a>
 
             <!-- Notifications -->
-            <a href="/noti" class="btn btn-link p-2" style="border: none;">
+            <a href="/noti" class="btn btn-link p-2 border-0">
                 <img src="/assets/noti.png" alt="Notifications" width="26" height="26">
             </a>
 
             <!-- Profile Dropdown -->
             {{ if .user }}
                 <div class="dropdown">
-                    <button class="btn btn-link dropdown-toggle p-2" 
+                    <button class="btn btn-link dropdown-toggle p-2 border-0 shadow-none" 
                             type="button" 
                             id="profileDropdown" 
                             data-bs-toggle="dropdown" 
-                            aria-expanded="false"
-                            style="border: none; box-shadow: none;">
+                            aria-expanded="false">
                         <img src="/assets/profiles/default_icon.png" alt="Profile" width="34" height="34" class="rounded-circle">
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end" 
-                        aria-labelledby="profileDropdown"
-                        style="background-color: #FEFAE0; border: 1px solid #A9B388; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                    <ul class="dropdown-menu dropdown-menu-end profile-dropdown" 
+                        aria-labelledby="profileDropdown">
                         <li>
-                            <a class="dropdown-item py-2" 
-                               href="/profile" 
-                               style="color: #5F6F52; font-size: 14px;">
+                            <a class="dropdown-item profile-dropdown-item" href="/profile">
                                 My Profile
                             </a>
                         </li>
                         <li>
-                            <a class="dropdown-item py-2" 
-                               href="/settings" 
-                               style="color: #5F6F52; font-size: 14px;">
+                            <a class="dropdown-item profile-dropdown-item" href="/settings">
                                 Settings
                             </a>
                         </li>
-                        <li><hr class="dropdown-divider" style="border-color: #A9B388;"></li>
+                        <li><hr class="dropdown-divider profile-dropdown-divider"></li>
                         <li>
-                            <a class="dropdown-item py-2" 
-                               href="/logout" 
-                               style="color: #B99470; font-size: 14px;">
+                            <a class="dropdown-item profile-dropdown-item logout" href="/logout">
                                 Logout
                             </a>
                         </li>
@@ -81,10 +64,8 @@
                 </div>
             {{ else }}
                 <!-- Login Button -->
-                <a href="/login" 
-                   class="btn btn-outline-light px-2.5 py-2" 
-                   style="border-color: #FEFAE0; color: #FEFAE0; font-size: 14px; border-radius: 6px;">
-                   <img src="/assets/login_click.png" alt="Login" width="18" height="18">
+                <a href="/login" class="btn btn-outline-light px-3 py-2 rounded d-flex align-items-center gap-2" style="font-size: 14px;">
+                    <img src="/assets/login_click.png" alt="Login" width="18" height="18">
                     Login
                 </a>
             {{ end }}

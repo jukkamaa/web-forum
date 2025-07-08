@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"html/template"
 	"log"
+	"net/http"
 	"strings"
 
 	"literary-lions/cookiejar"
@@ -114,6 +115,11 @@ func main() {
 	router.GET("/create", handlers.ShowCreateNotePage(db))
 	router.POST("/create", handlers.CreateNote(db))
 	router.GET("/filter_search", handlers.ShowFilterSearchPage(db))
+	router.GET("/post/:id", handlers.ShowPostPage(db))
+	router.GET("/categories/:name", func(c *gin.Context) {
+		categoryName := c.Param("name")
+		c.Redirect(http.StatusFound, "/?category="+categoryName)
+	})
 	router.POST("/notes/:id/delete", handlers.DeleteNote(db))
 	router.GET("/share/:id", handlers.PreviewSharedNote(db))
 

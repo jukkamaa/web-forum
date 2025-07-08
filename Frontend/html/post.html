@@ -7,27 +7,27 @@
     {{ template "sidebar.html" . }}
 
     <!-- Sidebar Toggle Button -->
-    <button class="btn p-2" data-bs-toggle="offcanvas" data-bs-target="#sidebar" 
-            style="position: fixed; top: 80px; left: 20px; z-index: 1000; background: transparent; border: none; border-radius: 8px;" 
-            onmouseover="this.style.backgroundColor='#A9B388'" 
-            onmouseout="this.style.backgroundColor='transparent'">
+    <button class="btn sidebar-toggle" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
         <img src="/assets/side-nav.png" alt="Menu" width="20" height="20">
     </button>
 
     <div class="page-container">
         
-        <div class="breadcrumbs">
-            <a href="/">Caterories</a>
-            <a href="/category/{{ .Category }}">{{ .Category }}</a>
-            <p>{{ .PostTitle }}</p>
-        </div>
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="breadcrumb-custom">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/">Categories</a></li>
+                <li class="breadcrumb-item"><a href="/?category={{ .Category }}">{{ .Category }}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ .PostTitle }}</li>
+            </ol>
+        </nav>
         
         <div class="view-post-container">
             <div class="op-post">
                 <div class="post-header">
                     <p class="tags-highlight">{{ .tags }}</p>
                     <h1>{{ .PostTitle }}</h1>
-                    <p>{{ .replies }} replies | {{ .likes }} likes | {{ .latest_update_time }} ago</p>
+                    <p>{{ if eq .replies 0 }}replies{{ else }}{{ .replies }} replies{{ end }} | {{ .likes }} likes | {{ .CreatedAt.Format "02.01.06" }}</p>
                     <hr>
                 </div>
                 <div class="post-content">
@@ -45,7 +45,7 @@
                         <div class="post-content-row3">
                             <p><a href="/assets/like.png" id="like-icon">
                                 <img src="/assets/like.png" id="like-icon"></a>
-                                {{ .likes }}likes
+                                {{ .likes }}
                             </p>
 
                             <a href="#replay">reply</a>
@@ -56,7 +56,7 @@
             </div>
             <div class="replies-container">
                 <div class="replies-header">
-                    <p>{{ .replies }} replies</p>
+                    <p>{{ if eq .replies 0 }}replies{{ else }}{{ .replies }} replies{{ end }}</p>
                 </div>
                 <div class="post-content">
                     <div class="post-content col1">

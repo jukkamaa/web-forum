@@ -54,11 +54,15 @@ func ShowProfilePage(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
+		// Get categories for sidebar
+		categories := getCategories(db)
+
 		// Render profile page
-		c.HTML(http.StatusOK, "profile.html", ProfileViewData{
-			Username:       username,
-			ProfilePicture: profilePicture,
-			Bio:            bio,
+		c.HTML(http.StatusOK, "profile.html", gin.H{
+			"Username":       username,
+			"ProfilePicture": profilePicture,
+			"Bio":            bio,
+			"Categories":     categories,
 		})
 	}
 }

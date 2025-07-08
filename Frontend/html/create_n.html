@@ -7,58 +7,46 @@
     {{ template "sidebar.html" . }}
 
     <!-- Sidebar Toggle Button -->
-    <button class="btn p-2" data-bs-toggle="offcanvas" data-bs-target="#sidebar" 
-            style="position: fixed; top: 80px; left: 20px; z-index: 1000; background: transparent; border: none; border-radius: 8px;" 
-            onmouseover="this.style.backgroundColor='#A9B388'" 
-            onmouseout="this.style.backgroundColor='transparent'">
+    <button class="btn sidebar-toggle" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
         <img src="/assets/side-nav.png" alt="Menu" width="20" height="20">
     </button>
 
     <div class="page-container">
-        <div class="container" style="max-width: 800px; padding-top: 2rem;">
+        <div class="container container-custom">
             <!-- Breadcrumb -->
-            <nav aria-label="breadcrumb" class="mb-4">
+            <nav aria-label="breadcrumb" class="breadcrumb-custom">
                 <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="/" style="color: #FEFAE0; text-decoration: none;">Categories</a></li>
-                    <li class="breadcrumb-item active" aria-current="page" style="color: #FEFAE0;">New post</li>
+                    <li class="breadcrumb-item"><a href="/">Categories</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">New post</li>
                 </ol>
             </nav>
-            <style>
-                .breadcrumb-item + .breadcrumb-item::before {
-                    color: #FEFAE0 !important;
-                }
-            </style>
 
             <!-- Main Form Card -->
-            <div class="card" style="background-color: #FEFAE0; border: 1px solid #A9B388; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);">
-                <div class="card-body p-4">
-                    <h1 class="card-title mb-3" style="color: #5F6F52;">New post</h1>
-                    <p class="mb-4" style="color: #B99470;">Ask a question, start a discussion or share an idea.</p>
+            <div class="card form-card">
+                <div class="card-body card-body-custom">
+                    <h1 class="form-card-title">New post</h1>
+                    <p class="form-card-subtitle">Ask a question, start a discussion or share an idea.</p>
 
                     <form action="/create" method="POST">
-
                         <!-- Title -->
                         <div class="mb-4">
-                            <label for="title" class="form-label fw-bold" style="color: #5F6F52;">Title</label>
-                            <input type="text" class="form-control form-control-lg" id="title" name="title" 
-                                   placeholder="Enter title here" required
-                                   style="border-color: #A9B388; background-color: white; color: #5F6F52;">
+                            <label for="title" class="form-label form-field-label">Title</label>
+                            <input type="text" class="form-control form-control-lg form-field-input" id="title" name="title" 
+                                   placeholder="Enter title here" required>
                         </div>
 
                         <!-- Description -->
                         <div class="mb-4">
-                            <label for="content" class="form-label fw-bold" style="color: #5F6F52;">Description</label>
-                            <textarea class="form-control" id="content" name="content" rows="8" 
+                            <label for="content" class="form-label form-field-label">Description</label>
+                            <textarea class="form-control form-textarea" id="content" name="content" rows="8" 
                                       placeholder="Add as many details as possible, by providing details you'll make it easier for others to reply" 
-                                      required
-                                      style="border-color: #A9B388; background-color: white; color: #5F6F52; resize: vertical;"></textarea>
+                                      required></textarea>
                         </div>
 
                         <!-- Category -->
                         <div class="mb-4">
-                            <label for="category" class="form-label fw-bold" style="color: #5F6F52;">Category</label>
-                            <select class="form-select" id="category" name="category" required
-                                    style="border-color: #A9B388; background-color: white; color: #5F6F52;">
+                            <label for="category" class="form-label form-field-label">Category</label>
+                            <select class="form-select form-field-input" id="category" name="category" required>
                                 <option value="">Choose your subject</option>
                                 {{ range .Categories }}
                                 <option value="{{ .Name }}">{{ .Name }}</option>
@@ -68,18 +56,16 @@
 
                         <!-- Tags -->
                         <div class="mb-4">
-                            <label for="tags" class="form-label fw-bold" style="color: #5F6F52;">
-                                Tags <span style="color: #B99470; font-weight: normal;">Optional</span>
+                            <label for="tags" class="form-label form-field-label">
+                                Tags <span class="text-accent fw-normal">Optional</span>
                             </label>
-                            <input type="text" class="form-control" id="tags" name="tags" 
-                                   placeholder="Add tags"
-                                   style="border-color: #A9B388; background-color: white; color: #5F6F52;">
+                            <input type="text" class="form-control form-field-input" id="tags" name="tags" 
+                                   placeholder="Add tags">
                         </div>
 
                         <!-- Submit Button -->
                         <div class="d-flex justify-content-center">
-                            <button type="submit" class="btn btn-lg px-4" 
-                                    style="background-color: #5F6F52; color: #FEFAE0; border: none; border-radius: 6px; font-size: 1rem;">
+                            <button type="submit" class="btn btn-lg form-button-primary">
                                 Create
                             </button>
                         </div>

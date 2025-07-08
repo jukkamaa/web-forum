@@ -7,10 +7,7 @@
     {{ template "sidebar.html" . }}
 
     <!-- Sidebar Toggle Button -->
-    <button class="btn p-2" data-bs-toggle="offcanvas" data-bs-target="#sidebar" 
-            style="position: fixed; top: 80px; left: 20px; z-index: 1000; background: transparent; border: none; border-radius: 8px;" 
-            onmouseover="this.style.backgroundColor='#A9B388'" 
-            onmouseout="this.style.backgroundColor='transparent'">
+    <button class="btn sidebar-toggle" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
         <img src="/assets/side-nav.png" alt="Menu" width="20" height="20">
     </button>
 
@@ -72,10 +69,10 @@
                                 </button>
                             </div>
                         </div>
+                    </div>
 
                     <!-- Right Column -->
                     <div class="col-md-6">
-
                         <!-- Username Section -->
                         <div class="mb-4">
                             <label class="form-label text-muted text-uppercase fw-bold">Posted by</label>

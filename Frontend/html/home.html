@@ -30,9 +30,9 @@
                         <li><hr class="dropdown-divider custom-divider"></li>
                         {{ else }}
                         <li>
-                            <span class="dropdown-item py-2 custom-dropdown-item" style="color: #B99470;">
-                                No categories yet
-                            </span>
+                                                <span class="dropdown-item py-2 custom-dropdown-item text-accent">
+                        No categories yet
+                    </span>
                         </li>
                         <li><hr class="dropdown-divider custom-divider"></li>
                         {{ end }}
@@ -52,19 +52,19 @@
                 <button class="btn px-3 py-2 filter-btn" onclick="setActiveFilter(this)">All</button>
             </div>
 
-            <!-- Forum Posts Table -->
-            <div class="card" style="background-color: #FEFAE0; border: 1px solid #A9B388; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);">
+                        <!-- Forum Posts Table -->
+            <div class="card-primary">
                 <!-- Table Header -->
-                <div class="card-header" style="background-color: #5F6F52; border-bottom: 1px solid #A9B388; border-radius: 8px 8px 0 0;">
+                <div class="card-header-primary">
                     <div class="row align-items-center py-2">
                         <div class="col-6">
-                            <p class="mb-0" style="color: #E8E8E8;">Topic</p>
+                            <p class="mb-0 text-header">Topic</p>
                         </div>
                         <div class="col-3 text-center">
-                            <p class="mb-0" style="color: #E8E8E8;">Replies</p>
+                            <p class="mb-0 text-header">Replies</p>
                         </div>
                         <div class="col-3 text-center">
-                            <p class="mb-0" style="color: #E8E8E8;">Activity</p>
+                            <p class="mb-0 text-header">Activity</p>
                         </div>
                     </div>
                 </div>
@@ -72,32 +72,32 @@
                 <!-- Table Body -->
                 <div class="card-body p-0">
                     {{ range .Notes }}
-                    <div class="border-bottom" style="border-color: #A9B388 !important;">
+                    <div class="border-bottom border-secondary">
                         <div class="row align-items-center p-3">
                             <!-- Topic Column -->
                             <div class="col-6">
                                 <div class="d-flex align-items-start">
                                     <!-- Profile Picture -->
                                     <div class="me-3 flex-shrink-0">
-                                        <div class="rounded-circle d-flex align-items-center justify-content-center" 
-                                             style="width: 40px; height: 40px; background-color: #A9B388; color: #FEFAE0; font-weight: bold;">
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center bg-secondary text-light fw-bold" 
+                                             style="width: 40px; height: 40px;">
                                             {{ substr .Title 0 1 | upper }}
                                         </div>
                                     </div>
                                     <!-- Post Content -->
                                     <div class="flex-grow-1">
-                                        <h6 class="mb-1 fw-bold" style="color: #5F6F52;">
-                                            <a href="/post/{{ .ID }}" class="text-decoration-none" style="color: #5F6F52;">
+                                        <h6 class="mb-1 fw-bold text-primary">
+                                            <a href="/post/{{ .ID }}" class="text-decoration-none text-primary">
                                                 {{ .Title }}
                                             </a>
                                         </h6>
-                                        <p class="mb-1 small" style="color: #B99470;">
+                                        <p class="mb-1 small text-accent">
                                             Created by <span class="fw-semibold">User</span> • 
                                             Posted: {{ .CreatedAt.Format "02.01.06" }}
                                         </p>
                                         <p class="mb-0 small text-muted">
                                             {{ if gt (len .Content) 100 }}
-                                                {{ substr .Content 0 100 }}... <span style="color: #B99470;">read more</span>
+                                                {{ substr .Content 0 100 }}... <span class="text-accent">read more</span>
                                             {{ else }}
                                                 {{ .Content }}
                                             {{ end }}
@@ -108,21 +108,23 @@
                             
                             <!-- Replies Column -->
                             <div class="col-3 text-center">
-                                <span class="fw-bold" style="color: #5F6F52; font-size: 1.1rem;">0</span>
+                                <span class="fw-bold text-primary" style="font-size: 1.1rem;">{{ if eq .Replies 0 }}0{{ else }}{{ .Replies }}{{ end }}</span>
                             </div>
                             
                             <!-- Activity Column -->
                             <div class="col-3 text-center">
-                                <small style="color: #B99470;">{{ .CreatedAt.Format "02.01.06" }}</small>
+                                <small class="text-accent">{{ .CreatedAt.Format "02.01.06" }}</small>
                             </div>
                         </div>
                     </div>
                     {{ else }}
                     <div class="p-4 text-center">
                         {{ if eq .CurrentFilter "liked" }}
-                        <p class="mb-0" style="color: #5F6F52;">Please login to view liked posts</p>
+                        <p class="mb-0 text-primary">Please login to view liked posts</p>
+                        {{ else if .CurrentCategory }}
+                        <p class="mb-0 text-primary">No posts available for category "{{ .CurrentCategory }}"</p>
                         {{ else }}
-                        <p class="mb-0" style="color: #5F6F52;">No posts available yet.</p>
+                        <p class="mb-0 text-primary">No posts available yet.</p>
                         {{ end }}
                     </div>
                     {{ end }}
@@ -146,29 +148,14 @@
         }
 
         function selectCategory(categoryName, categoryColor) {
-            var categorySquare = document.getElementById('categorySquare');
-            var categoryText = document.getElementById('categoryText');
-            
+            // Redirect to home page with category filter
             if (categoryName === 'categories') {
-                // Reset to default state - show empty bordered box
-                categoryText.textContent = 'categories';
-                categorySquare.classList.add('category-square-empty');
-                categorySquare.style.backgroundColor = 'transparent';
-                categorySquare.style.border = '1px solid #E8E8E8';
+                // Reset - show all posts
+                window.location.href = '/';
             } else {
-                // Update with selected category - show filled colored square
-                categoryText.textContent = categoryName;
-                categorySquare.classList.remove('category-square-empty');
-                categorySquare.style.backgroundColor = categoryColor;
-                categorySquare.style.border = 'none';
+                // Filter by selected category
+                window.location.href = '/?category=' + encodeURIComponent(categoryName);
             }
-            
-            // Set the categories dropdown as active
-            setActiveFilter(document.getElementById('categoriesDropdown'));
-            
-            // Close the dropdown
-            var dropdown = new bootstrap.Dropdown(document.getElementById('categoriesDropdown'));
-            dropdown.hide();
         }
 
         // Optional: Add some additional front-end enhancements
@@ -178,6 +165,34 @@
                 var color = square.getAttribute('data-color');
                 square.style.backgroundColor = color;
             });
+
+            // Update dropdown button based on current category filter
+            var urlParams = new URLSearchParams(window.location.search);
+            var currentCategory = urlParams.get('category');
+            
+            if (currentCategory) {
+                var categorySquare = document.getElementById('categorySquare');
+                var categoryText = document.getElementById('categoryText');
+                var categoriesDropdown = document.getElementById('categoriesDropdown');
+                
+                // Find the color for this category
+                var categoryElement = document.querySelector('.custom-dropdown-item[onclick*="' + currentCategory + '"]');
+                if (categoryElement) {
+                    var colorSpan = categoryElement.querySelector('.category-square[data-color]');
+                    if (colorSpan) {
+                        var categoryColor = colorSpan.getAttribute('data-color');
+                        
+                        // Update the dropdown button
+                        categoryText.textContent = currentCategory;
+                        categorySquare.classList.remove('category-square-empty');
+                        categorySquare.style.backgroundColor = categoryColor;
+                        categorySquare.style.border = 'none';
+                        
+                        // Set as active filter
+                        setActiveFilter(categoriesDropdown);
+                    }
+                }
+            }
             
             console.log('Home page loaded successfully');
         });

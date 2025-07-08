@@ -20,15 +20,14 @@ func CookieJar(db *sql.DB) gin.HandlerFunc {
 				c.Set("user_id", userID)
 
 				// load full user data
-				var username, profilePicture, bio string
-				err := db.QueryRow("SELECT username, profile_picture, bio FROM users WHERE id = ?", userID).
-					Scan(&username, &profilePicture, &bio)
+				var username, profilePicture string
+				err := db.QueryRow("SELECT username, profile_picture FROM users WHERE id = ?", userID).
+					Scan(&username, &profilePicture)
 				if err == nil {
 					c.Set("user", gin.H{
 						"id":              userID,
 						"username":        username,
 						"profile_picture": profilePicture,
-						"bio":             bio,
 					})
 				}
 			} else {
