@@ -139,9 +139,9 @@
                 if (likeSpan) {
                     let currentLikes = parseInt(likeSpan.textContent) || 0;
                     if (data.liked) {
-                        likeSpan.textContent = currentLikes + 1;
+                        likeSpan.textContent = currentLikes + 1;  // Increment
                     } else {
-                        likeSpan.textContent = Math.max(0, currentLikes - 1);
+                        likeSpan.textContent = Math.max(0, currentLikes - 1);  // Decrement
                     }
                 }
             })
