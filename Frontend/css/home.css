@@ -17,6 +17,18 @@
     --grey2: #535353;
 
     --post-header-color: #2e3b23;
+
+    --filter-bg: #3C4B35;
+    --filter-head: #E8E8E8;
+    --filter-input-bg: #A9B388;
+    --filter-input-text: #2e3b23;
+    --filter-input-ph: #A9B388;
+    --filter-label: #2e3b23;
+    --filter-dropdown-bg: #3C4B35;
+    --filter-dropdown-text: #E8E8E8;
+    --filter-dropdown-item-bg: #A9B388;
+    --filter-button-bg: #A9B388;
+    --filter-button-text: #2e3b23;
 }
 
 :root {
@@ -33,6 +45,13 @@
     --filter-buttons-size: 16px;
     --card-replies-val-size: 14px;
     --card-activity-val-size: 14px;
+
+    --filter-h-size: 16px;
+    --filter-label-size: 14px;
+    --filter-input-size: 14px;
+    --filter-input-ph-size: 14px;
+    --filter-dropdown-size: 14px;
+    --filter-button-size: 14px;
 
 }
 
@@ -795,5 +814,50 @@ hr {
     background-color: var(--border-color);
     margin: 1rem 0;
     opacity: 0.6;
+}
+
+/* Filter Search Page Styles */
+.filter-search-container {
+    background-color: var(--filter-bg);
+}
+
+.filter-search-title {
+    font-size: var(--filter-h-size);
+    color: var(--filter-head);
+}
+
+.filter-input {
+    background-color: var(--filter-input-bg);
+    color: var(--filter-input-text);
+    font-size: var(--filter-input-size);
+    border: none;
+}
+
+.filter-input::placeholder {
+    color: var(--filter-input-ph);
+    font-size: var(--filter-input-ph-size);
+}
+
+.filter-dropdown {
+    background-color: var(--filter-dropdown-bg);
+    color: var(--filter-dropdown-text);
+    font-size: var(--filter-dropdown-size);
+    border: none;
+}
+
+.filter-dropdown option {
+    background-color: var(--filter-dropdown-item-bg);
+}
+
+.filter-button {
+    background-color: var(--filter-button-bg);
+    color: var(--filter-button-text);
+    font-size: var(--filter-button-size);
+    border: none;
+}
+
+.filter-label {
+    color: var(--filter-label);
+    font-size: var(--filter-label-size);
 }
 
