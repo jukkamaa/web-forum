@@ -13,22 +13,22 @@
 
     <div class="page-container">
         <div class="container" style="max-width: 1200px; padding-top: 1rem;">
-            <div class="search-container p-4">
-            <h1 class="mb-4">Search</h1>
+            <div class="search-container p-4 filter-search-container">
+            <h1 class="mb-4 filter-search-title">Search</h1>
             
             <!-- Main Search Bar -->
             <div class="row mb-4">
                 <div class="col-md-6">
-                    <input type="text" class="form-control form-control-lg" placeholder="Search">
+                    <input type="text" class="form-control form-control-lg filter-input" placeholder="Search">
                 </div>
                 <div class="col-md-3">
-                    <select class="form-select form-select-lg">
-                        <option>Topics/posts</option>
-                        <option>Users</option>
+                    <select class="form-select form-select-lg filter-dropdown">
+                        <option style="background-color: var(--filter-dropdown-item-bg);">Topics/posts</option>
+                        <option style="background-color: var(--filter-dropdown-item-bg);">Users</option>
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <button class="btn btn-info btn-lg w-100">
+                    <button class="btn btn-lg w-100 filter-button">
                         <i class="bi bi-search me-2"></i>Search
                     </button>
                 </div>
@@ -36,8 +36,8 @@
 
             <!-- Advanced Filters Toggle -->
             <div class="mb-4">
-                <button class="btn btn-link text-decoration-none p-0" data-bs-toggle="collapse" data-bs-target="#advancedFilters">
-                    <i class="bi bi-caret-down-fill me-2"></i>Advanced filters
+                <button class="btn btn-link text-decoration-none p-0 text-light" data-bs-toggle="collapse" data-bs-target="#advancedFilters">
+                    <i class="bi bi-caret-down-fill me-2"></i><img src="/assets/down.png" alt="down" width="20" height="20">Advanced filters
                 </button>
             </div>
 
@@ -45,11 +45,10 @@
             <div class="collapse" id="advancedFilters">
                 <div class="row">
                     <!-- Left Column -->
-                    <div class="col-md-6">
                         <!-- Categorized Section -->
                         <div class="mb-4">
-                            <label class="form-label text-muted text-uppercase fw-bold">Categorized</label>
-                            <select class="form-select">
+                            <label class="form-label text-uppercase fw-bold filter-label">Categorized</label>
+                            <select class="form-select filter-dropdown">
                                 <option>All categories</option>
                                 <option>Thrillers</option>
                                 <option>Comedy & Sitcoms</option>
@@ -63,7 +62,7 @@
                         <div class="mb-4">
                             <label class="form-label text-muted text-uppercase fw-bold">Tagged</label>
                             <div class="input-group">
-                                <input type="text" class="form-control" placeholder="Select..." readonly>
+                                <input type="text" class="form-control filter-input" placeholder="Select..." readonly>
                                 <button class="btn btn-outline-secondary" type="button">
                                     <i class="bi bi-plus"></i>
                                 </button>
@@ -72,12 +71,11 @@
                     </div>
 
                     <!-- Right Column -->
-                    <div class="col-md-6">
                         <!-- Username Section -->
                         <div class="mb-4">
                             <label class="form-label text-muted text-uppercase fw-bold">Posted by</label>
                             <div class="input-group">
-                                <input type="text" class="form-control" placeholder="Select..." readonly>
+                                <input type="text" class="form-control filter-input" placeholder="Select..." readonly>
                                 <button class="btn btn-outline-secondary" type="button">
                                     <i class="bi bi-plus"></i>
                                 </button>
@@ -89,13 +87,13 @@
                             <label class="form-label text-muted text-uppercase fw-bold">Posted</label>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <select class="form-select">
+                                    <select class="form-select filter-dropdown">
                                         <option>before</option>
                                         <option>after</option>
                                     </select>
                                 </div>
                                 <div class="col-md-8">
-                                    <input type="date" class="form-control" placeholder="dd.mm.yyyy">
+                                    <input type="date" class="form-control filter-input" placeholder="dd.mm.yyyy">
                                 </div>
                             </div>
                         </div>
