@@ -18,16 +18,17 @@
 
     --post-header-color: #2e3b23;
 
-    --filter-bg: #3C4B35;
-    --filter-head: #E8E8E8;
-    --filter-input-bg: #A9B388;
+    --filter-bg: #fcf9eb;
+    --filter-head: #2e3b23;
+    --filter-input-bg: #e3e3e3;
     --filter-input-text: #2e3b23;
-    --filter-input-ph: #A9B388;
+    --filter-input-ph: #2e3b23;
     --filter-label: #2e3b23;
-    --filter-dropdown-bg: #3C4B35;
-    --filter-dropdown-text: #E8E8E8;
-    --filter-dropdown-item-bg: #A9B388;
-    --filter-button-bg: #A9B388;
+    --filter-dropdown-text: #2e3b23;
+    --filter-dropdown-bg: #e3e3e3;
+    --filter-dropdown-text: #2e3b23;
+    --filter-dropdown-item-bg: #e3e3e3;
+    --filter-button-border: #2e3b23;
     --filter-button-text: #2e3b23;
 }
 
@@ -661,7 +662,7 @@ html, body {
     justify-content: flex-start;
 }
 
-.post-content 
+.post-content .col-auto,
 .replies-content .col-auto {
     flex: 0 0 auto;
     padding-right: 1rem;
@@ -817,8 +818,43 @@ hr {
 }
 
 /* Filter Search Page Styles */
+/* Filter Search Container - Fixed Width */
 .filter-search-container {
     background-color: var(--filter-bg);
+    width: 1000px !important; /* Fixed width, not max-width */
+    min-width: 1000px; /* Prevent shrinking */
+    max-width: 1000px; /* Prevent expanding */
+    margin: 3rem auto 0 auto; /* Added 3rem top margin */
+    padding: 2rem;
+    box-sizing: border-box; /* Include padding in width calculation */
+}
+
+/* Ensure dropdowns don't expand the container */
+.filter-dropdown {
+    background-color: var(--filter-dropdown-bg);
+    color: var(--filter-dropdown-text);
+    font-size: var(--filter-dropdown-size);
+    border: none;
+    width: 100%; /* Fill available space */
+    box-sizing: border-box;
+}
+
+/* Fix the grid to prevent expansion */
+.advanced-filters-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-top: 1rem;
+    width: 100%; /* Stay within container */
+    box-sizing: border-box;
+}
+
+/* Ensure all filter sections stay within bounds */
+.filter-section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0; /* Prevent overflow */
+    box-sizing: border-box;
 }
 
 .filter-search-title {
@@ -838,26 +874,110 @@ hr {
     font-size: var(--filter-input-ph-size);
 }
 
-.filter-dropdown {
-    background-color: var(--filter-dropdown-bg);
-    color: var(--filter-dropdown-text);
-    font-size: var(--filter-dropdown-size);
-    border: none;
-}
-
 .filter-dropdown option {
     background-color: var(--filter-dropdown-item-bg);
 }
 
 .filter-button {
-    background-color: var(--filter-button-bg);
+    background-color: transparent !important;
     color: var(--filter-button-text);
     font-size: var(--filter-button-size);
-    border: none;
+    border: 1px solid var(--filter-button-border) !important;
+    width: 100%; /* Back to full width of its column */
+}
+
+.filter-button:hover {
+    background-color: transparent !important;
+    color: var(--filter-button-text) !important;
+    border: 1px solid var(--filter-button-border) !important;
+    transform: translateY(-2px);
+    transition: all 0.2s ease;
 }
 
 .filter-label {
     color: var(--filter-label);
     font-size: var(--filter-label-size);
+}
+
+/* Make Topics/posts dropdown wider in main search bar */
+.main-search-dropdown {
+    flex: 0 0 35%; /* Make it wider - was probably 25% or 33% */
+}
+
+/* Make before/after dropdown wider in date section */
+.date-dropdown {
+    flex: 0 0 40%; /* Make it wider - was 30% */
+}
+
+/* Advanced Filters Toggle Button */
+.advanced-filters-toggle {
+    color: var(--filter-dropdown-text) !important;
+    font-size: var(--filter-label-size);
+}
+
+.advanced-filters-toggle:hover {
+    color: var(--filter-dropdown-text) !important;
+    opacity: 0.8;
+}
+
+/* Input Focus States */
+.filter-input:focus {
+    background-color: var(--filter-input-bg) !important;
+    border-color: var(--filter-dropdown-text) !important;
+    box-shadow: 0 0 0 0.2rem rgba(232, 232, 232, 0.25) !important;
+    color: var(--filter-input-text) !important;
+}
+
+.filter-dropdown:focus {
+    background-color: var(--filter-dropdown-bg) !important;
+    border-color: var(--filter-dropdown-text) !important;
+    box-shadow: 0 0 0 0.2rem rgba(232, 232, 232, 0.25) !important;
+    color: var(--filter-dropdown-text) !important;
+}
+
+/* Button Hover States */
+.filter-button:hover {
+    background-color: transparent !important; /* Keep transparent */
+    color: var(--filter-button-text) !important; /* Keep same text color */
+    border: 1px solid var(--filter-button-border) !important; /* Keep same border */
+    transform: translateY(-2px); /* Only movement effect */
+    transition: all 0.2s ease;
+}
+
+.advanced-filters-toggle:hover {
+    color: var(--filter-button-bg) !important;
+    transform: translateY(-1px);
+    transition: all 0.2s ease;
+}
+
+/* Plus buttons hover */
+.btn-outline-secondary:hover {
+    background-color: var(--filter-button-bg) !important;
+    color: var(--filter-button-text) !important;
+    border-color: var(--filter-button-bg) !important;
+}
+
+/* Add transition to all filter elements */
+.filter-input,
+.filter-dropdown,
+.filter-button,
+.advanced-filters-toggle {
+    transition: all 0.2s ease;
+}
+
+/* Header Search Input Focus State - Target specific class */
+.search-input-field:focus {
+    background-color: var(--bg-color) !important;
+    border-color: var(--border-color) !important;
+    box-shadow: none !important;
+    color: var(--text-color) !important;
+}
+
+/* Also target the Bootstrap form-control focus state */
+.search-input-field.form-control:focus {
+    background-color: var(--bg-color) !important;
+    border-color: var(--border-color) !important;
+    box-shadow: none !important;
+    color: var(--text-color) !important;
 }
 

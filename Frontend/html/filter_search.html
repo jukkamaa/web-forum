@@ -12,41 +12,39 @@
     </button>
 
     <div class="page-container">
-        <div class="container" style="max-width: 1200px; padding-top: 1rem;">
-            <div class="search-container p-4 filter-search-container">
+        <div class="filter-search-container">
             <h1 class="mb-4 filter-search-title">Search</h1>
-            
-            <!-- Main Search Bar -->
-            <div class="row mb-4">
-                <div class="col-md-6">
-                    <input type="text" class="form-control form-control-lg filter-input" placeholder="Search">
+                
+                <!-- Main Search Bar -->
+                <div class="row mb-4">
+                    <div class="col-md-6"> <!-- Changed from col-md-7 back to col-md-6 -->
+                        <input type="text" class="form-control form-control-lg filter-input" placeholder="Search">
+                    </div>
+                    <div class="col-md-4"> <!-- Stays col-md-4 -->
+                        <select class="form-select form-select-lg filter-dropdown">
+                            <option style="background-color: var(--filter-dropdown-item-bg);">Topics/posts</option>
+                            <option style="background-color: var(--filter-dropdown-item-bg);">Users</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2"> <!-- Change from col-md-1 to col-md-2 -->
+                        <button type="submit" class="btn filter-button">
+                            <img src="/assets/search_black.png" alt="Search" width="20" height="20"> Search
+                        </button>
+                    </div>
                 </div>
-                <div class="col-md-3">
-                    <select class="form-select form-select-lg filter-dropdown">
-                        <option style="background-color: var(--filter-dropdown-item-bg);">Topics/posts</option>
-                        <option style="background-color: var(--filter-dropdown-item-bg);">Users</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <button class="btn btn-lg w-100 filter-button">
-                        <i class="bi bi-search me-2"></i>Search
+
+                <!-- Advanced Filters Toggle -->
+                <div class="mb-4">
+                    <button class="btn btn-link text-decoration-none p-0 advanced-filters-toggle" data-bs-toggle="collapse" data-bs-target="#advancedFilters">
+                        <i class="bi bi-caret-down-fill me-2"></i><img src="/assets/down_black.png" alt="down" width="20" height="20"> Advanced filters
                     </button>
                 </div>
-            </div>
 
-            <!-- Advanced Filters Toggle -->
-            <div class="mb-4">
-                <button class="btn btn-link text-decoration-none p-0 text-light" data-bs-toggle="collapse" data-bs-target="#advancedFilters">
-                    <i class="bi bi-caret-down-fill me-2"></i><img src="/assets/down.png" alt="down" width="20" height="20">Advanced filters
-                </button>
-            </div>
-
-            <!-- Advanced Filters Section -->
-            <div class="collapse" id="advancedFilters">
-                <div class="row">
-                    <!-- Left Column -->
+                <!-- Advanced Filters Section -->
+                <div class="collapse" id="advancedFilters">
+                    <div class="advanced-filters-grid">
                         <!-- Categorized Section -->
-                        <div class="mb-4">
+                        <div class="filter-section">
                             <label class="form-label text-uppercase fw-bold filter-label">Categorized</label>
                             <select class="form-select filter-dropdown">
                                 <option>All categories</option>
@@ -59,47 +57,38 @@
                         </div>
 
                         <!-- Tagged Section -->
-                        <div class="mb-4">
-                            <label class="form-label text-muted text-uppercase fw-bold">Tagged</label>
+                        <div class="filter-section">
+                            <label class="form-label text-uppercase fw-bold filter-label">Tagged</label>
                             <div class="input-group">
                                 <input type="text" class="form-control filter-input" placeholder="Select..." readonly>
-                                <button class="btn btn-outline-secondary" type="button">
-                                    <i class="bi bi-plus"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Right Column -->
-                        <!-- Username Section -->
-                        <div class="mb-4">
-                            <label class="form-label text-muted text-uppercase fw-bold">Posted by</label>
-                            <div class="input-group">
-                                <input type="text" class="form-control filter-input" placeholder="Select..." readonly>
-                                <button class="btn btn-outline-secondary" type="button">
                                     <i class="bi bi-plus"></i>
                                 </button>
                             </div>
                         </div>
 
-                        <!-- Date Section -->
-                        <div class="mb-4">
-                            <label class="form-label text-muted text-uppercase fw-bold">Posted</label>
-                            <div class="row">
-                                <div class="col-md-4">
-                                    <select class="form-select filter-dropdown">
-                                        <option>before</option>
-                                        <option>after</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-8">
-                                    <input type="date" class="form-control filter-input" placeholder="dd.mm.yyyy">
-                                </div>
+                        <!-- Posted by Section -->
+                        <div class="filter-section">
+                            <label class="form-label text-uppercase fw-bold filter-label">Posted by</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control filter-input" placeholder="Select..." readonly>
+                                    <i class="bi bi-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Posted Date Section -->
+                        <div class="filter-section">
+                            <label class="form-label text-uppercase fw-bold filter-label">Posted</label>
+                            <div class="d-flex gap-2">
+                                <select class="form-select filter-dropdown date-dropdown">
+                                    <option>before</option>
+                                    <option>after</option>
+                                </select>
+                                <input type="date" class="form-control filter-input" placeholder="dd.mm.yyyy" style="flex: 1;">
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
             </div>
         </div>
     </div>
