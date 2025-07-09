@@ -662,7 +662,7 @@ html, body {
     justify-content: flex-start;
 }
 
-.post-content 
+.post-content .col-auto,
 .replies-content .col-auto {
     flex: 0 0 auto;
     padding-right: 1rem;
