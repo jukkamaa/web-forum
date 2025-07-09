@@ -9,57 +9,61 @@
     <div class="page-container">
         <div class="container" style="max-width: 1200px; padding-top: 1rem;">
             <div class="profile-container">
-            <div class="profile-header">
-                <img src="{{ .user.profile_picture }}" alt="Profile Picture" class="profile-pic">
-                <h2>{{ .user.username }}</h2>
-                {{ if .user.bio.Valid }}
-                    <p class="profile-bio">{{ .user.bio.String }}</p>
-                {{ else }}
-                    <p class="profile-bio muted">No bio yet.</p>
-                {{ end }}
-            </div>
+                <div class="profile-header">
+                    {{ if .profile_user.ProfilePicture.Valid }}
+                        <img src="{{ .profile_user.ProfilePicture.String }}" alt="Profile Picture" class="profile-pic">
+                    {{ else }}
+                        <img src="/default-profile.png" alt="Profile Picture" class="profile-pic">
+                    {{ end }}
+                    <h2>{{ if .profile_user.Username.Valid }}{{ .profile_user.Username.String }}{{ else }}User{{ end }}</h2>
+                    {{ if .profile_user.Bio.Valid }}
+                        <p class="profile-bio">{{ .profile_user.Bio.String }}</p>
+                    {{ else }}
+                        <p class="profile-bio muted">No bio yet.</p>
+                    {{ end }}
+                </div>
 
-            <div class="profile-section">
-                <h3>Favorite Categories</h3>
-                {{ if .user.categories }}
-                    <ul class="category-list">
-                        {{ range .user.categories }}
-                            <li>{{ . }}</li>
-                        {{ end }}
-                    </ul>
-                {{ else }}
-                    <p class="muted">No favorite categories selected.</p>
-                {{ end }}
-            </div>
+                <div class="profile-section">
+                    <h3>Favorite Categories</h3>
+                    {{ if .Categories }}
+                        <ul class="category-list">
+                            {{ range .Categories }}
+                                <li>{{ . }}</li>
+                            {{ end }}
+                        </ul>
+                    {{ else }}
+                        <p class="muted">No favorite categories selected.</p>
+                    {{ end }}
+                </div>
 
-            <div class="profile-section">
-                <h3>Liked Posts</h3>
-                {{ if .user.likedPosts }}
-                    <ul class="post-list">
-                        {{ range .user.likedPosts }}
-                            <li><a href="/post/{{ .ID }}">{{ .Title }}</a></li>
-                        {{ end }}
-                    </ul>
-                {{ else }}
-                    <p class="muted">No liked posts yet.</p>
-                {{ end }}
-            </div>
+                <div class="profile-section">
+                    <h3>Liked Posts</h3>
+                    {{ if .LikedPosts }}
+                        <ul class="post-list">
+                            {{ range .LikedPosts }}
+                                <li><a href="/post/{{ .ID }}">{{ .Title }}</a></li>
+                            {{ end }}
+                        </ul>
+                    {{ else }}
+                        <p class="muted">No liked posts yet.</p>
+                    {{ end }}
+                </div>
 
-            <div class="profile-section">
-                <h3>Comments</h3>
-                {{ if .user.comments }}
-                    <ul class="comment-list">
-                        {{ range .user.comments }}
-                            <li>
-                                <p><strong>On:</strong> <a href="/post/{{ .PostID }}">{{ .PostTitle }}</a></p>
-                                <p>{{ .Content }}</p>
-                            </li>
-                        {{ end }}
-                    </ul>
-                {{ else }}
-                    <p class="muted">No comments posted.</p>
-                {{ end }}
-            </div>
+                <div class="profile-section">
+                    <h3>Comments</h3>
+                    {{ if .Comments }}
+                        <ul class="comment-list">
+                            {{ range .Comments }}
+                                <li>
+                                    <p><strong>On:</strong> <a href="/post/{{ .PostID }}">{{ .PostTitle }}</a></p>
+                                    <p>{{ .Content }}</p>
+                                </li>
+                            {{ end }}
+                        </ul>
+                    {{ else }}
+                        <p class="muted">No comments posted.</p>
+                    {{ end }}
+                </div>
             </div>
         </div>
     </div>

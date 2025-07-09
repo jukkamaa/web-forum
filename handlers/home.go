@@ -40,10 +40,10 @@ type Category struct {
 }
 
 type User struct {
-	ID             int    `json:"id"`
-	Username       string `json:"username"`
-	ProfilePicture string `json:"profile_picture"`
-	Bio            sql.NullString `json:"bio"`
+    ID             int            `json:"id"`
+    Username       sql.NullString `json:"username"`
+    ProfilePicture sql.NullString `json:"profile_picture"`
+    Bio            sql.NullString `json:"bio"`
 }
 
 // Helper function to get user data from session
