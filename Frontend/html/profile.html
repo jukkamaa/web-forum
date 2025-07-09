@@ -12,8 +12,8 @@
             <div class="profile-header">
                 <img src="{{ .user.profile_picture }}" alt="Profile Picture" class="profile-pic">
                 <h2>{{ .user.username }}</h2>
-                {{ if .user.bio }}
-                    <p class="profile-bio">{{ .user.bio }}</p>
+                {{ if .user.bio.Valid }}
+                    <p class="profile-bio">{{ .user.bio.String }}</p>
                 {{ else }}
                     <p class="profile-bio muted">No bio yet.</p>
                 {{ end }}

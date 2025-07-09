@@ -43,7 +43,7 @@ type User struct {
 	ID             int    `json:"id"`
 	Username       string `json:"username"`
 	ProfilePicture string `json:"profile_picture"`
-	Bio            string `json:"bio"`
+	Bio            sql.NullString `json:"bio"`
 }
 
 // Helper function to get user data from session
