@@ -1003,3 +1003,26 @@ hr {
     padding-left: 0 !important;
 }
 
+.debug {
+    background-color: #f8f9fa;
+    padding: 10px;
+    border: 1px solid #dee2e6;
+    margin-bottom: 10px;
+}
+
+#search-results {
+    display: block;
+}
+
+.post-list {
+    list-style: none;
+    padding: 0;
+}
+
+.post-list li {
+    margin-bottom: 10px;
+}
+
+.muted {
+    color: #6c757d;
+}

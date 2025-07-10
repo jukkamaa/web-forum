@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-    {{ template "head.html" . }}
+{{ template "head.html" . }}
 
 <body>
     {{ template "header.html" . }}
@@ -14,19 +14,25 @@
     <div class="page-container">
         <div class="filter-search-container">
             <h1 class="mb-4 filter-search-title">Search</h1>
-                
+            
+            <!-- Error Message -->
+            {{ if .Error }}
+                <div class="alert alert-danger">{{ .Error }}</div>
+            {{ end }}
+
+            <form action="/search" method="POST">
                 <!-- Main Search Bar -->
                 <div class="row mb-4">
-                    <div class="col-md-6"> <!-- Changed from col-md-7 back to col-md-6 -->
-                        <input type="text" class="form-control form-control-lg filter-input" placeholder="Search">
+                    <div class="col-md-6">
+                        <input type="text" name="query" class="form-control form-control-lg filter-input" placeholder="Search">
                     </div>
-                    <div class="col-md-4"> <!-- Stays col-md-4 -->
-                        <select class="form-select form-select-lg filter-dropdown">
-                            <option style="background-color: var(--filter-dropdown-item-bg);">Topics/posts</option>
-                            <option style="background-color: var(--filter-dropdown-item-bg);">Users</option>
+                    <div class="col-md-4">
+                        <select name="type" class="form-select form-select-lg filter-dropdown">
+                            <option value="posts">Topics/posts</option>
+                            <option value="users">Users</option>
                         </select>
                     </div>
-                    <div class="col-md-2"> <!-- Change from col-md-1 to col-md-2 -->
+                    <div class="col-md-2">
                         <button type="submit" class="btn filter-button">
                             <img src="/assets/search_black.png" alt="Search" width="20" height="20"> Search
                         </button>
@@ -35,7 +41,7 @@
 
                 <!-- Advanced Filters Toggle -->
                 <div class="mb-4">
-                    <button class="btn btn-link text-decoration-none p-0 advanced-filters-toggle" data-bs-toggle="collapse" data-bs-target="#advancedFilters">
+                    <button type="button" class="btn btn-link text-decoration-none p-0 advanced-filters-toggle" data-bs-toggle="collapse" data-bs-target="#advancedFilters">
                         <i class="bi bi-caret-down-fill me-2"></i><img src="/assets/down_black.png" alt="down" width="20" height="20"> Advanced filters
                     </button>
                 </div>
@@ -46,13 +52,11 @@
                         <!-- Categorized Section -->
                         <div class="filter-section">
                             <label class="form-label text-uppercase fw-bold filter-label">Categorized</label>
-                            <select class="form-select filter-dropdown">
-                                <option>All categories</option>
-                                <option>Thrillers</option>
-                                <option>Comedy & Sitcoms</option>
-                                <option>Sci-Fi</option>
-                                <option>Crime & True Crime</option>
-                                <option>Classic</option>
+                            <select name="category" class="form-select filter-dropdown">
+                                <option value="">All Categories</option>
+                                {{ range .Categories }}
+                                    <option value="{{ .Name }}">{{ .Name }}</option>
+                                {{ end }}
                             </select>
                         </div>
 
@@ -60,9 +64,7 @@
                         <div class="filter-section">
                             <label class="form-label text-uppercase fw-bold filter-label">Tagged</label>
                             <div class="input-group">
-                                <input type="text" class="form-control filter-input" placeholder="Select..." readonly>
-                                    <i class="bi bi-plus"></i>
-                                </button>
+                                <input type="text" name="tags" class="form-control filter-input" placeholder="Enter tags (comma-separated)">
                             </div>
                         </div>
 
@@ -70,9 +72,7 @@
                         <div class="filter-section">
                             <label class="form-label text-uppercase fw-bold filter-label">Posted by</label>
                             <div class="input-group">
-                                <input type="text" class="form-control filter-input" placeholder="Select..." readonly>
-                                    <i class="bi bi-plus"></i>
-                                </button>
+                                <input type="text" name="posted_by" class="form-control filter-input" placeholder="Enter username">
                             </div>
                         </div>
 
@@ -80,15 +80,118 @@
                         <div class="filter-section">
                             <label class="form-label text-uppercase fw-bold filter-label">Posted</label>
                             <div class="d-flex gap-2">
-                                <select class="form-select filter-dropdown date-dropdown">
-                                    <option>before</option>
-                                    <option>after</option>
+                                <select name="date_filter" class="form-select filter-dropdown date-dropdown">
+                                    <option value="before">before</option>
+                                    <option value="after">after</option>
                                 </select>
-                                <input type="date" class="form-control filter-input" placeholder="dd.mm.yyyy" style="flex: 1;">
+                                <input type="date" name="posted_date" class="form-control filter-input">
                             </div>
                         </div>
                     </div>
                 </div>
+            </form>
+
+            <!-- Search Results -->
+            <div class="search-result-container">
+                <h5 class="search-result-title">Search Results</h5>
+
+                {{ if .Result }}
+                    {{ if eq .Type "posts" }}
+                        {{ if .Result.Posts }}
+                            <div class="card-body p-0">
+                                {{ range .Result.Posts }}
+                                    <div class="border-bottom border-secondary">
+                                        <div class="row align-items-center p-3">
+                                            <!-- Topic Column -->
+                                            <div class="col-8">
+                                                <div class="d-flex align-items-start">
+                                                    <!-- Profile Picture -->
+                                                    <div class="me-3 flex-shrink-0">
+                                                        <img src="{{ if .ProfilePicture.Valid }}{{ .ProfilePicture.String }}{{ else }}/assets/profiles/default_icon.png{{ end }}" 
+                                                             alt="Profile Picture" 
+                                                             class="rounded-circle">
+                                                    </div>
+                                                    <!-- Post Content -->
+                                                    <div class="flex-grow-1">
+                                                        <h6 class="mb-1 fw-semibold text-tertiary">
+                                                            <a href="/post/{{ .ID }}" class="text-decoration-none text-tertiary">
+                                                                {{ .Title }}
+                                                            </a>
+                                                        </h6>
+                                                        <p class="mb-1 small text-accent">
+                                                            Created by {{ if .Username.Valid }}{{ .Username.String }}{{ else }}Anonymous{{ end }} • 
+                                                            Posted: {{ .CreatedAt.Format "Jan 2, 2006" }}
+                                                        </p>
+                                                        {{ if gt (len .Content) 200 }}
+                                                            <p class="mb-0 small text-muted">
+                                                                {{ slice .Content 0 200 }}... 
+                                                                <a href="/post/{{ .ID }}" class="text-accent">read more</a>
+                                                            </p>
+                                                        {{ else }}
+                                                            <p class="mb-0 small text-muted">
+                                                                {{ .Content }}
+                                                            </p>
+                                                        {{ end }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {{ end }}
+                            </div>
+                        {{ else }}
+                            <p class="text-muted">No posts found.</p>
+                        {{ end }}
+                    {{ else if eq .Type "users" }}
+                        {{ if .Result.Users }}
+                            <div class="card-body p-0">
+                                {{ range .Result.Users }}
+                                    <div class="border-bottom border-secondary">
+                                        <div class="row align-items-center p-3">
+                                            <!-- User Column -->
+                                            <div class="col-8">
+                                                <div class="d-flex align-items-start">
+                                                    <!-- Profile Picture -->
+                                                    <div class="me-3 flex-shrink-0">
+                                                        <img src="{{ if .ProfilePicture.Valid }}{{ .ProfilePicture.String }}{{ else }}/assets/profiles/default_icon.png{{ end }}" 
+                                                             alt="Profile Picture" 
+                                                             class="rounded-circle">
+                                                    </div>
+                                                    <!-- User Content -->
+                                                    <div class="flex-grow-1">
+                                                        <h6 class="mb-1 fw-semibold text-tertiary">
+                                                            <a href="/profile/{{ if .Username.Valid }}{{ .Username.String }}{{ else }}user{{ end }}" class="text-decoration-none text-tertiary">
+                                                                {{ if .Username.Valid }}{{ .Username.String }}{{ else }}Anonymous{{ end }}
+                                                            </a>
+                                                        </h6>
+                                                        {{ if .Bio.Valid }}
+                                                            {{ if gt (len .Bio.String) 200 }}
+                                                                <p class="mb-0 small text-muted">
+                                                                    {{ slice .Bio.String 0 200 }}... 
+                                                                    <a href="/profile/{{ if .Username.Valid }}{{ .Username.String }}{{ else }}user{{ end }}" class="text-accent">read more</a>
+                                                                </p>
+                                                            {{ else }}
+                                                                <p class="mb-0 small text-muted">
+                                                                    {{ .Bio.String }}
+                                                                </p>
+                                                            {{ end }}
+                                                        {{ else }}
+                                                            <p class="mb-0 small text-muted">No bio available.</p>
+                                                        {{ end }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {{ end }}
+                            </div>
+                        {{ else }}
+                            <p class="text-muted">No users found.</p>
+                        {{ end }}
+                    {{ end }}
+                {{ else }}
+                    <p class="text-muted">No search performed yet.</p>
+                {{ end }}
             </div>
         </div>
     </div>

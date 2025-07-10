@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-    {{ template "head.html" . }}
+{{ template "head.html" . }}
 
 <body>
     {{ template "header.html" . }}
@@ -12,68 +12,50 @@
     </button>
 
     <div class="page-container">
-        <div class="container container-custom">
-            <!-- Breadcrumb -->
-            <nav aria-label="breadcrumb" class="breadcrumb-custom">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="/">Categories</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">New post</li>
-                </ol>
-            </nav>
+        <div class="create-note-container">
+            <h1 class="mb-4">New post</h1>
+            <p class="mb-4">Ask a question, start a discussion, or share an idea.</p>
 
-            <!-- Main Form Card -->
-            <div class="card form-card">
-                <div class="card-body card-body-custom">
-                    <h1 class="form-card-title">New post</h1>
-                    <p class="form-card-subtitle">Ask a question, start a discussion or share an idea.</p>
+            {{ if .Error }}
+                <div class="alert alert-danger">{{ .Error }}</div>
+            {{ end }}
 
-                    <form action="/create" method="POST">
-                        <!-- Title -->
-                        <div class="mb-4">
-                            <label for="title" class="form-label form-field-label">Title</label>
-                            <input type="text" class="form-control form-control-lg form-field-input" id="title" name="title" 
-                                   placeholder="Enter title here" required>
-                        </div>
-
-                        <!-- Description -->
-                        <div class="mb-4">
-                            <label for="content" class="form-label form-field-label">Description</label>
-                            <textarea class="form-control form-textarea" id="content" name="content" rows="8" 
-                                      placeholder="Add as many details as possible, by providing details you'll make it easier for others to reply" 
-                                      required></textarea>
-                        </div>
-
-                        <!-- Category -->
-                        <div class="mb-4">
-                            <label for="category" class="form-label form-field-label">Category</label>
-                            <select class="form-select form-field-input" id="category" name="category" required>
-                                <option value="">Choose your subject</option>
-                                {{ range .Categories }}
-                                <option value="{{ .Name }}">{{ .Name }}</option>
-                                {{ end }}
-                            </select>
-                        </div>
-
-                        <!-- Tags -->
-                        <div class="mb-4">
-                            <label for="tags" class="form-label form-field-label">
-                                Tags <span class="text-accent fw-normal">Optional</span>
-                            </label>
-                            <input type="text" class="form-control form-field-input" id="tags" name="tags" 
-                                   placeholder="Add tags">
-                        </div>
-
-                        <!-- Submit Button -->
-                        <div class="d-flex justify-content-center">
-                            <button type="submit" class="btn btn-lg form-button-primary">
-                                Create
-                            </button>
-                        </div>
-                    </form>
+            <form action="/create" method="POST">
+                <div class="mb-3">
+                    <label for="title" class="form-label text-uppercase fw-bold">Title</label>
+                    <input type="text" name="title" id="title" class="form-control" placeholder="Enter post title" required>
                 </div>
-            </div>
+
+                <div class="mb-3">
+                    <label for="content" class="form-label text-uppercase fw-bold">Description</label>
+                    <textarea name="content" id="content" class="form-control" rows="5" placeholder="Enter post content" required></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label for="category" class="form-label text-uppercase fw-bold">Category</label>
+                    <select name="category" id="category" class="form-select" required>
+                        <option value="">Choose your subject</option>
+                        {{ range .Categories }}
+                            <option value="{{ .Name }}">{{ .Name }}</option>
+                        {{ end }}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="tags" class="form-label text-uppercase fw-bold">Tags (Optional)</label>
+                    <input type="text" name="tags" id="tags" class="form-control" placeholder="Enter tags (comma-separated, e.g., tech, coding)">
+                </div>
+
+                <div class="mb-3 form-check">
+                    <input type="checkbox" name="is_public" id="is_public" class="form-check-input">
+                    <label for="is_public" class="form-check-label">Make this post public</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Create</button>
+            </form>
         </div>
     </div>
 
+    {{ template "footer.html" }}
 </body>
 </html>

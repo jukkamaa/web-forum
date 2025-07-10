@@ -72,6 +72,35 @@ func initDB() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
+	// Create tags table
+    createTagsTable := `
+        CREATE TABLE IF NOT EXISTS tags (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );`
+
+    _, err = db.Exec(createTagsTable)
+    if err != nil {
+        log.Fatal(err)
+    }
+
+    // Create note_tags table
+    createNoteTagsTable := `
+        CREATE TABLE IF NOT EXISTS note_tags (
+            note_id INTEGER NOT NULL,
+            tag_id INTEGER NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (note_id, tag_id),
+            FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE,
+            FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE
+        );`
+
+    _, err = db.Exec(createNoteTagsTable)
+    if err != nil {
+        log.Fatal(err)
+    }
 }
 
 func main() {
@@ -115,6 +144,8 @@ func main() {
 	router.GET("/create", handlers.ShowCreateNotePage(db))
 	router.POST("/create", handlers.CreateNote(db))
 	router.GET("/filter_search", handlers.ShowFilterSearchPage(db))
+	router.GET("/search", handlers.SearchPage(db))
+	router.POST("/search", handlers.SearchPage(db))
 	router.GET("/post/:id", handlers.ShowPostPage(db))
 	router.GET("/categories/:name", func(c *gin.Context) {
 		categoryName := c.Param("name")

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+{{ template "head.html" . }}
+
+<body>
+    {{ template "header.html" . }}
+    {{ template "sidebar.html" . }}
+
+    <div class="page-container">
+        <div class="container">
+            <h1>Error</h1>
+            <div class="alert alert-danger">{{ .error }}</div>
+            <a href="/create" class="btn btn-primary">Back to Create Post</a>
+        </div>
+    </div>
+
+    {{ template "footer.html" }}
+</body>
+</html>

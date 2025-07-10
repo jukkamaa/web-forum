@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"net/http"
 	"time"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -91,34 +92,101 @@ func ShowFilterSearchPage(db *sql.DB) gin.HandlerFunc {
 }
 
 func CreateNote(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		title := c.PostForm("title")
-		content := c.PostForm("content")
-		category := c.PostForm("category")
-		isPublic := c.PostForm("is_public") == "on"
+    return func(c *gin.Context) {
+        title := c.PostForm("title")
+        content := c.PostForm("content")
+        category := c.PostForm("category")
+        isPublic := c.PostForm("is_public") == "on"
+        tags := c.PostForm("tags")
 
-		// Get user ID from session
-		sessionToken, err := c.Cookie("session_token")
-		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
-			return
-		}
+        // Get user ID from session
+        sessionToken, err := c.Cookie("session_token")
+        if err != nil {
+            c.Redirect(http.StatusSeeOther, "/login")
+            return
+        }
 
-		var userID int
-		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
-		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
-			return
-		}
+        var userID int
+        err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
+        if err != nil {
+            c.Redirect(http.StatusSeeOther, "/login")
+            return
+        }
 
-		_, err = db.Exec(`INSERT INTO notes (title, content, category, is_public, user_id) VALUES (?, ?, ?, ?, ?)`, title, content, category, isPublic, userID)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create post"})
-			return
-		}
+        // Start a transaction
+        tx, err := db.Begin()
+        if err != nil {
+            c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to start transaction"})
+            return
+        }
 
-		c.Redirect(http.StatusFound, "/")
-	}
+        // Insert note
+        result, err := tx.Exec(`INSERT INTO notes (title, content, category, is_public, user_id) VALUES (?, ?, ?, ?, ?)`,
+            title, content, category, isPublic, userID)
+        if err != nil {
+            tx.Rollback()
+            c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to create post"})
+            return
+        }
+
+        noteID, err := result.LastInsertId()
+        if err != nil {
+            tx.Rollback()
+            c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to get note ID"})
+            return
+        }
+
+        // Process tags
+        if tags != "" {
+            tagList := strings.Split(tags, ",")
+            for _, tag := range tagList {
+                tag = strings.TrimSpace(strings.ToLower(tag)) // Normalize tag
+                if tag == "" {
+                    continue
+                }
+
+                // Check if tag exists
+                var tagID int
+                err = tx.QueryRow("SELECT id FROM tags WHERE name = ?", tag).Scan(&tagID)
+                if err == sql.ErrNoRows {
+                    // Insert new tag
+                    tagResult, err := tx.Exec("INSERT INTO tags (name) VALUES (?)", tag)
+                    if err != nil {
+                        tx.Rollback()
+                        c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to create tag"})
+                        return
+                    }
+                    tagID64, err := tagResult.LastInsertId()
+                    if err != nil {
+                        tx.Rollback()
+                        c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to get tag ID"})
+                        return
+                    }
+                    tagID = int(tagID64)
+                } else if err != nil {
+                    tx.Rollback()
+                    c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to check tag"})
+                    return
+                }
+
+                // Insert note_tags mapping
+                _, err = tx.Exec("INSERT INTO note_tags (note_id, tag_id) VALUES (?, ?)", noteID, tagID)
+                if err != nil {
+                    tx.Rollback()
+                    c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to associate tag with note"})
+                    return
+                }
+            }
+        }
+
+        // Commit transaction
+        if err := tx.Commit(); err != nil {
+            c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to commit transaction"})
+            return
+        }
+
+        c.Redirect(http.StatusFound, "/")
+    }
 }
 
 func ListNotes(db *sql.DB) gin.HandlerFunc {
