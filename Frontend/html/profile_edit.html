@@ -1,29 +1,40 @@
-<form action="/profile/edit" method="POST" enctype="multipart/form-data" class="edit-profile-form">
+<!DOCTYPE html>
+<html lang="en">
+{{ template "head.html" . }}
 
-    <!-- Profile Picture Upload -->
-    <div class="form-section text-center">
-        <input type="file" name="profile_picture" id="profile_picture" accept=".png,.jpg,.jpeg,.svg" class="file-input" hidden>
-        <a href="#" onclick="document.getElementById('profile_picture').click(); return false;" class="upload-btn">
-            <img src="/assets/add_icon.png" alt="Add profile picture" width="30" height="30">
-        </a>
-        <p class="upload-instruction">Click the circle to upload a new profile picture</p>
+<body>
+    <div class="profile-edit-container">
+        <div class="profile-edit-form-card">
+            <h1 class="profile-edit-form-title">Edit Profile</h1>
+            
+            <form action="/profile/edit" method="POST" enctype="multipart/form-data">
+                <!-- Profile Picture Upload -->
+                <div class="profile-edit-upload-section">
+                    <input type="file" name="profile_picture" id="profile_picture" accept=".png,.jpg,.jpeg,.svg" hidden>
+                    <a href="#" onclick="document.getElementById('profile_picture').click(); return false;" class="profile-edit-upload-btn">
+                        <img src="/assets/add_icon.png" alt="Add profile picture" width="30" height="30">
+                    </a>
+                    <p class="profile-edit-upload-text">Click to upload profile picture</p>
+                </div>
+
+                <!-- Username -->
+                <div class="profile-edit-form-section">
+                    <label for="username" class="profile-edit-form-label">Username</label>
+                    <input type="text" name="username" id="username" value="{{ if .Username.Valid }}{{ .Username.String }}{{ end }}" required class="profile-edit-form-input">
+                </div>
+
+                <!-- Bio -->
+                <div class="profile-edit-form-section">
+                    <label for="bio" class="profile-edit-form-label">Bio</label>
+                    <textarea name="bio" id="bio" rows="4" class="profile-edit-form-input">{{ if .Bio.Valid }}{{ .Bio.String }}{{ end }}</textarea>
+                </div>
+
+                <!-- Save Button -->
+                <div class="profile-edit-form-section">
+                    <button type="submit" class="profile-edit-form-btn">Save Changes</button>
+                </div>
+            </form>
+        </div>
     </div>
-
-    <!-- Username -->
-    <div class="form-section">
-        <label for="username" class="form-label">Username</label>
-        <input type="text" name="username" id="username" value="{{ .Username }}" required class="form-input">
-    </div>
-
-    <!-- Bio -->
-    <div class="form-section">
-        <label for="bio" class="form-label">Bio</label>
-        <textarea name="bio" id="bio" rows="4" class="form-input">{{ .Bio }}</textarea>
-    </div>
-
-    <!-- Save Button -->
-    <div class="form-section">
-        <button type="submit" class="submit-btn">Save Changes</button>
-    </div>
-
-</form>
+</body>
+</html>
