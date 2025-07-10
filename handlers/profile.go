@@ -103,7 +103,7 @@ func ShowProfilePage(db *sql.DB) gin.HandlerFunc {
         }
 
         // Log results for debugging
-        fmt.Printf("ShowProfilePage: LikedPosts = %v, Comments = %v\n", len(likedPosts), len(comments))
+        //fmt.Printf("ShowProfilePage: LikedPosts = %v, Comments = %v\n", len(likedPosts), len(comments))
 
         // Render profile page
         c.HTML(http.StatusOK, "profile.html", gin.H{
