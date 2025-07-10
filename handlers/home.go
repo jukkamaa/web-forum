@@ -481,13 +481,13 @@ func ToggleReplyLike(db *sql.DB) gin.HandlerFunc {
 				return
 			}
 
-			// CREATE NOTIFICATION - Get reply owner and create notification
+			// CREATE NOTIFICATION - Fix type conversions
 			var replyOwnerID, postID int
 			err = db.QueryRow("SELECT user_id, post_id FROM replies WHERE id = ?", replyID).Scan(&replyOwnerID, &postID)
-			if err == nil && replyOwnerID != userID { // Don't notify yourself
+			if err == nil && replyOwnerID != userID {
 				message := "Your reply received a like"
-				replyIDInt, _ := strconv.Atoi(replyID)
-				createNotification(db, replyOwnerID, "reply_like", message, postID, &replyIDInt)
+				replyIDInt, _ := strconv.Atoi(replyID)                                           // replyID is string from URL
+				createNotification(db, replyOwnerID, "reply_like", message, postID, &replyIDInt) // postID is int from DB
 			}
 
 			c.JSON(http.StatusOK, gin.H{"liked": true})

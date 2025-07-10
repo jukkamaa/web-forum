@@ -35,9 +35,12 @@
                         data-bs-toggle="dropdown" 
                         aria-expanded="false">
                     <img src="/assets/noti.png" alt="Notifications" width="26" height="26">
+                    <!-- Only show badge if count > 0 -->
+                    {{ if and .NotificationCount (gt .NotificationCount 0) }}
                     <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notification-badge">
                         {{ .NotificationCount }}
                     </span>
+                    {{ end }}
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end notification-dropdown" 
                     aria-labelledby="notificationDropdown">
