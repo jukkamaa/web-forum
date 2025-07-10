@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"database/sql"
+	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -40,10 +42,23 @@ type Category struct {
 }
 
 type User struct {
-    ID             int            `json:"id"`
-    Username       sql.NullString `json:"username"`
-    ProfilePicture sql.NullString `json:"profile_picture"`
-    Bio            sql.NullString `json:"bio"`
+	ID             int            `json:"id"`
+	Username       sql.NullString `json:"username"`
+	ProfilePicture sql.NullString `json:"profile_picture"`
+	Bio            sql.NullString `json:"bio"`
+}
+
+type Notification struct {
+	ID        int       `json:"id"`
+	UserID    int       `json:"user_id"`
+	Type      string    `json:"type"` // "post_like", "reply_like", "post_reply"
+	Message   string    `json:"message"`
+	PostID    int       `json:"post_id"`
+	ReplyID   *int      `json:"reply_id,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
+	IsRead    bool      `json:"is_read"`
+	TimeAgo   string    `json:"time_ago"`
+	LinkURL   string    `json:"link_url"`
 }
 
 // Helper function to get user data from session
@@ -187,12 +202,22 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 		// Get user data for header
 		user := getUserFromSession(db, c)
 
+		var notifications []Notification
+		var notificationCount int
+
+		if user != nil {
+			notifications = getUserNotifications(db, user.ID)
+			notificationCount = getNotificationCount(db, user.ID)
+		}
+
 		c.HTML(http.StatusOK, "home.html", gin.H{
-			"Notes":           notes,
-			"Categories":      categories,
-			"CurrentFilter":   filterType,
-			"CurrentCategory": category,
-			"user":            user,
+			"Notes":             notes,
+			"Categories":        categories,
+			"CurrentFilter":     filterType,
+			"CurrentCategory":   category,
+			"user":              user,
+			"Notifications":     notifications,
+			"NotificationCount": notificationCount,
 		})
 	}
 }
@@ -279,20 +304,30 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 		// Get user data for header
 		user := getUserFromSession(db, c)
 
+		var notifications []Notification
+		var notificationCount int
+
+		if user != nil {
+			notifications = getUserNotifications(db, user.ID)
+			notificationCount = getNotificationCount(db, user.ID)
+		}
+
 		c.HTML(http.StatusOK, "post.html", gin.H{
-			"PostID":         note.ID,
-			"PostTitle":      note.Title,
-			"PostContent":    note.Content,
-			"Category":       note.Category,
-			"CreatedAt":      note.CreatedAt,
-			"Categories":     categories,
-			"replies":        note.Replies,
-			"likes":          note.Likes,
-			"Replies":        replies,
-			"user":           user,
-			"username":       note.Username,
-			"UserID":         note.UserID,
-			"ProfilePicture": note.ProfilePicture,
+			"PostID":            note.ID,
+			"PostTitle":         note.Title,
+			"PostContent":       note.Content,
+			"Category":          note.Category,
+			"CreatedAt":         note.CreatedAt,
+			"Categories":        categories,
+			"replies":           note.Replies,
+			"likes":             note.Likes,
+			"Replies":           replies,
+			"user":              user,
+			"username":          note.Username,
+			"UserID":            note.UserID,
+			"ProfilePicture":    note.ProfilePicture,
+			"Notifications":     notifications,
+			"NotificationCount": notificationCount,
 		})
 	}
 }
@@ -343,6 +378,17 @@ func ToggleLike(db *sql.DB) gin.HandlerFunc {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to like post"})
 				return
 			}
+
+			// CREATE NOTIFICATION - Convert postID to int
+			var postOwnerID int
+			var postTitle string
+			err = db.QueryRow("SELECT user_id, title FROM notes WHERE id = ?", postID).Scan(&postOwnerID, &postTitle)
+			if err == nil && postOwnerID != userID { // Don't notify yourself
+				message := fmt.Sprintf("Your post '%s' received a like", postTitle)
+				postIDInt, _ := strconv.Atoi(postID) // ADD THIS CONVERSION
+				createNotification(db, postOwnerID, "post_like", message, postIDInt, nil)
+			}
+
 			c.JSON(http.StatusOK, gin.H{"liked": true})
 		} else if err == nil {
 			// User already liked, so remove like
@@ -390,6 +436,16 @@ func CreateReply(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
+		// CREATE NOTIFICATION - Get post owner and create notification
+		var postOwnerID int
+		var postTitle string
+		err = db.QueryRow("SELECT user_id, title FROM notes WHERE id = ?", postID).Scan(&postOwnerID, &postTitle)
+		if err == nil && postOwnerID != userID { // Don't notify yourself
+			message := fmt.Sprintf("Your post '%s' received a new reply", postTitle)
+			postIDInt, _ := strconv.Atoi(postID)
+			createNotification(db, postOwnerID, "post_reply", message, postIDInt, nil)
+		}
+
 		c.Redirect(http.StatusSeeOther, "/post/"+postID)
 	}
 }
@@ -424,6 +480,16 @@ func ToggleReplyLike(db *sql.DB) gin.HandlerFunc {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to like reply"})
 				return
 			}
+
+			// CREATE NOTIFICATION - Get reply owner and create notification
+			var replyOwnerID, postID int
+			err = db.QueryRow("SELECT user_id, post_id FROM replies WHERE id = ?", replyID).Scan(&replyOwnerID, &postID)
+			if err == nil && replyOwnerID != userID { // Don't notify yourself
+				message := "Your reply received a like"
+				replyIDInt, _ := strconv.Atoi(replyID)
+				createNotification(db, replyOwnerID, "reply_like", message, postID, &replyIDInt)
+			}
+
 			c.JSON(http.StatusOK, gin.H{"liked": true})
 		} else if err == nil {
 			// User already liked, so remove like
@@ -437,4 +503,76 @@ func ToggleReplyLike(db *sql.DB) gin.HandlerFunc {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
 		}
 	}
+}
+
+// Create notification
+func createNotification(db *sql.DB, userID int, notifType, message string, postID int, replyID *int) {
+	_, err := db.Exec(`INSERT INTO notifications (user_id, type, message, post_id, reply_id, created_at, is_read) 
+                      VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		userID, notifType, message, postID, replyID, time.Now(), false)
+	if err != nil {
+		// Log error but don't fail the main action
+		return
+	}
+}
+
+// Get notifications for user
+func getUserNotifications(db *sql.DB, userID int) []Notification {
+	var notifications []Notification
+
+	query := `SELECT id, user_id, type, message, post_id, reply_id, created_at, is_read 
+              FROM notifications 
+              WHERE user_id = ? 
+              ORDER BY created_at DESC 
+              LIMIT 10`
+
+	rows, err := db.Query(query, userID)
+	if err != nil {
+		return notifications
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var notif Notification
+		var replyID sql.NullInt64
+
+		err := rows.Scan(&notif.ID, &notif.UserID, &notif.Type, &notif.Message,
+			&notif.PostID, &replyID, &notif.CreatedAt, &notif.IsRead)
+		if err != nil {
+			continue
+		}
+
+		if replyID.Valid {
+			val := int(replyID.Int64)
+			notif.ReplyID = &val
+		}
+
+		// Calculate time ago
+		hours := int(time.Since(notif.CreatedAt).Hours())
+		if hours < 1 {
+			notif.TimeAgo = "Just now"
+		} else if hours < 24 {
+			notif.TimeAgo = fmt.Sprintf("%d hours ago", hours)
+		} else {
+			days := hours / 24
+			notif.TimeAgo = fmt.Sprintf("%d days ago", days)
+		}
+
+		// Set link URL
+		notif.LinkURL = fmt.Sprintf("/post/%d", notif.PostID)
+
+		notifications = append(notifications, notif)
+	}
+
+	return notifications
+}
+
+// Get notification count
+func getNotificationCount(db *sql.DB, userID int) int {
+	var count int
+	err := db.QueryRow("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = ?", userID, false).Scan(&count)
+	if err != nil {
+		return 0
+	}
+	return count
 }

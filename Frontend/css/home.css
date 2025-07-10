@@ -1114,3 +1114,40 @@ hr {
     font-size: 0.9rem;
 }
 
+/* Notification Dropdown Styles */
+.notification-dropdown {
+    background-color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    min-width: 300px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.notification-item {
+    color: var(--bg-color);
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.notification-item:hover {
+    background-color: var(--border-color);
+}
+
+.notification-content {
+    font-size: 14px;
+}
+
+.notification-badge {
+    font-size: 10px;
+    padding: 2px 6px;
+}
+
+.dropdown-header {
+    color: var(--bg-color);
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    background-color: var(--border-color);
+}
+
