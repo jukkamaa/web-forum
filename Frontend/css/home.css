@@ -997,3 +997,9 @@ hr {
     align-self: flex-start !important;
 }
 
+/* Remove left padding from profile picture div */
+.post-content .col-auto,
+.replies-content .col-auto {
+    padding-left: 0 !important;
+}
+
