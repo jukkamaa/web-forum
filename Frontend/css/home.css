@@ -1089,7 +1089,7 @@ hr {
 .profile-edit-upload-btn {
     background-color: var(--profile-edit-form-btn-bg);
     color: var(--profile-edit-form-btn-text);
-    border: 2px dashed var(--profile-edit-form-btn-text);
+    border: none;
     border-radius: 50%;
     width: 80px;
     height: 80px;
