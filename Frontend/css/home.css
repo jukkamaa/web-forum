@@ -631,22 +631,12 @@ html, body {
     object-fit: cover;
 }
 
+/* Keep only this basic styling: */
 .squad-circle{
     width: 40px; 
     height: 40px; 
     object-fit: cover;
     border-radius: 10px;
-}
-
-/* Align profile picture with post title */
-.op-post .post-content .col-auto img.squad-circle {
-    margin-top: -2.5rem;
-}
-
-.post-last-row {
-    width: 100%;
-    padding: 0.5rem 0;
-    margin-top: 0.5rem;
 }
 
 /* Post and Reply Content Layout */
@@ -655,7 +645,7 @@ html, body {
     width: 100%;
     margin: 0;
     display: flex;
-    align-items: flex-start;
+    align-items: flex-start; /* This should align to top */
 }
 .col-auto {
     align-items: flex-start;
@@ -676,10 +666,12 @@ html, body {
     padding-right: 0;
 }
 
+/* Fix username alignment to top */
 .post-content-row1,
 .replies-content-row1 {
     display: flex;
-    align-items: center;
+    flex-direction: row; /* Horizontal layout */
+    align-items: flex-start; /* Align to top */
     justify-content: space-between;
     width: 100%;
     min-width: 100%;
@@ -979,5 +971,29 @@ hr {
     border-color: var(--border-color) !important;
     box-shadow: none !important;
     color: var(--text-color) !important;
+}
+
+/* Home page post title/username alignment */
+.d-flex.align-items-start {
+    align-items: flex-start !important;
+}
+
+/* Or specifically target the post content area */
+.flex-grow-1 {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+/* Fix just the username alignment without breaking layout */
+.post-content .col {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+}
+
+.post-content .col .post-content-row1 {
+    align-items: flex-start !important;
+    align-self: flex-start !important;
 }
 
