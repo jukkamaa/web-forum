@@ -4,7 +4,7 @@
     --text-color: #FEFAE0;
     --border-color: #A9B388;
     --accent-color: #B99470;
-    
+
     /* Additional colors */
     --footer-bg: #1d1d1d;
     --footer-text: #d1d1d1;
@@ -30,6 +30,13 @@
     --filter-dropdown-item-bg: #e3e3e3;
     --filter-button-border: #2e3b23;
     --filter-button-text: #2e3b23;
+
+    --profile-edit-bg: #5F6F52;
+    --profile-edit-text: #dddddd;
+    --profile-edit-form-bg: #A9B388;
+    --profile-edit-form-input: #3C4B35;
+    --profile-edit-form-btn-bg: #FEFAE0;
+    --profile-edit-form-btn-text: #3C4B35;
 }
 
 :root {
@@ -53,6 +60,9 @@
     --filter-input-ph-size: 14px;
     --filter-dropdown-size: 14px;
     --filter-button-size: 14px;
+
+    --search-result-title-size: 16px;
+    --search-result-title-weight: 700;
 
 }
 
@@ -1003,26 +1013,141 @@ hr {
     padding-left: 0 !important;
 }
 
-.debug {
-    background-color: #f8f9fa;
-    padding: 10px;
-    border: 1px solid #dee2e6;
-    margin-bottom: 10px;
+/* Profile Edit Page Styles */
+.profile-edit-container {
+    background-color: var(--profile-edit-bg);
+    color: var(--profile-edit-text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-#search-results {
+.profile-edit-form-card {
+    background-color: var(--profile-edit-form-bg);
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    padding: 2rem;
+    width: 100%;
+    max-width: 400px;
+}
+
+.profile-edit-form-title {
+    color: var(--profile-edit-text);
+    text-align: center;
+    margin-bottom: 2rem;
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.profile-edit-form-section {
+    margin-bottom: 1.5rem;
+}
+
+.profile-edit-form-label {
+    color: var(--profile-edit-text);
     display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
 }
 
-.post-list {
-    list-style: none;
-    padding: 0;
+.profile-edit-form-input {
+    width: 100%;
+    padding: 0.75rem;
+    border: none; /* Remove border */
+    border-radius: 4px;
+    background-color: var(--profile-edit-form-input);
+    color: var(--profile-edit-text);
+    font-size: 1rem;
 }
 
-.post-list li {
-    margin-bottom: 10px;
+.profile-edit-form-input:focus {
+    outline: none;
+    border: none; /* Keep border none on focus */
+    box-shadow: 0 0 0 2px rgba(221, 221, 221, 0.2);
 }
 
-.muted {
-    color: #6c757d;
+.profile-edit-form-btn {
+    background-color: var(--profile-edit-form-btn-bg);
+    color: var(--profile-edit-form-btn-text);
+    border: none;
+    padding: 0.75rem 2rem;
+    border-radius: 4px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    transition: opacity 0.2s ease;
 }
+
+.profile-edit-form-btn:hover {
+    opacity: 0.9;
+}
+
+.profile-edit-upload-section {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.profile-edit-upload-btn {
+    background-color: var(--profile-edit-form-btn-bg);
+    color: var(--profile-edit-form-btn-text);
+    border: none;
+    border-radius: 50%;
+    width: 80px;
+    height: 80px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.profile-edit-upload-btn:hover {
+    background-color: var(--profile-edit-form-btn-text);
+    color: var(--profile-edit-form-btn-bg);
+}
+
+.profile-edit-upload-text {
+    color: var(--profile-edit-text);
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+}
+
+/* Notification Dropdown Styles */
+.notification-dropdown {
+    background-color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    min-width: 300px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.notification-item {
+    color: var(--bg-color);
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.notification-item:hover {
+    background-color: var(--border-color);
+}
+
+.notification-content {
+    font-size: 14px;
+}
+
+.notification-badge {
+    font-size: 10px;
+    padding: 2px 6px;
+}
+
+.dropdown-header {
+    color: var(--bg-color);
+    font-weight: 600;
+    padding: 0.5rem 1rem;
+    background-color: var(--border-color);
+}
+

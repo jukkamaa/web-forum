@@ -27,15 +27,53 @@
                 <img src="/assets/new_post.png" alt="New Post" width="26" height="26">
             </a>
 
-            <!-- Notifications -->
-            <a href="/noti" class="btn btn-link p-2 border-0">
-                <img src="/assets/noti.png" alt="Notifications" width="26" height="26">
-            </a>
+            <!-- Notifications Dropdown -->
+            <div class="dropdown">
+                <button class="btn btn-link p-2 border-0" 
+                        type="button" 
+                        id="notificationDropdown" 
+                        data-bs-toggle="dropdown" 
+                        aria-expanded="false">
+                    <img src="/assets/noti.png" alt="Notifications" width="26" height="26">
+                    <!-- Only show badge if count > 0 -->
+                    {{ if and .NotificationCount (gt .NotificationCount 0) }}
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notification-badge">
+                        {{ .NotificationCount }}
+                    </span>
+                    {{ end }}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end notification-dropdown" 
+                    aria-labelledby="notificationDropdown">
+                    <li class="dropdown-header">Notifications</li>
+                    
+                    {{ range .Notifications }}
+                    <li>
+                        <a class="dropdown-item notification-item text-decoration-none" href="{{ .LinkURL }}">
+                            <div class="notification-content">
+                                <strong>{{ .Message }}</strong>
+                                <small class="text-muted d-block">{{ .TimeAgo }}</small>
+                            </div>
+                        </a>
+                    </li>
+                    {{ else }}
+                    <li>
+                        <span class="dropdown-item text-muted">No new notifications</span>
+                    </li>
+                    {{ end }}
+                    
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <a class="dropdown-item text-center text-decoration-none" href="/notifications">
+                            View All Notifications
+                        </a>
+                    </li>
+                </ul>
+            </div>
 
             <!-- Profile Dropdown -->
             {{ if .user }}
                 <div class="dropdown">
-                    <button class="btn btn-link dropdown-toggle p-2 border-0 shadow-none" 
+                    <button class="btn btn-link p-0 border-0" 
                             type="button" 
                             id="profileDropdown" 
                             data-bs-toggle="dropdown" 
@@ -45,18 +83,18 @@
                     <ul class="dropdown-menu dropdown-menu-end profile-dropdown" 
                         aria-labelledby="profileDropdown">
                         <li>
-                            <a class="dropdown-item profile-dropdown-item" href="/profile">
+                            <a class="dropdown-item profile-dropdown-item text-decoration-none" href="/profile">
                                 My Profile
                             </a>
                         </li>
                         <li>
-                            <a class="dropdown-item profile-dropdown-item" href="/profile/edit">
+                            <a class="dropdown-item profile-dropdown-item text-decoration-none" href="/profile/edit">
                                 Settings
                             </a>
                         </li>
                         <li><hr class="dropdown-divider profile-dropdown-divider"></li>
                         <li>
-                            <a class="dropdown-item profile-dropdown-item logout" href="/logout">
+                            <a class="dropdown-item profile-dropdown-item logout text-decoration-none" href="/logout">
                                 Logout
                             </a>
                         </li>
