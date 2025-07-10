@@ -61,6 +61,9 @@
     --filter-dropdown-size: 14px;
     --filter-button-size: 14px;
 
+    --search-result-title-size: 16px;
+    --search-result-title-weight: 700;
+
 }
 
 * {

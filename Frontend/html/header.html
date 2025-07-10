@@ -35,7 +35,7 @@
             <!-- Profile Dropdown -->
             {{ if .user }}
                 <div class="dropdown">
-                    <button class="btn btn-link dropdown-toggle p-2 border-0 shadow-none" 
+                    <button class="btn btn-link p-0 border-0" 
                             type="button" 
                             id="profileDropdown" 
                             data-bs-toggle="dropdown" 
@@ -45,18 +45,18 @@
                     <ul class="dropdown-menu dropdown-menu-end profile-dropdown" 
                         aria-labelledby="profileDropdown">
                         <li>
-                            <a class="dropdown-item profile-dropdown-item" href="/profile">
+                            <a class="dropdown-item profile-dropdown-item text-decoration-none" href="/profile">
                                 My Profile
                             </a>
                         </li>
                         <li>
-                            <a class="dropdown-item profile-dropdown-item" href="/profile/edit">
+                            <a class="dropdown-item profile-dropdown-item text-decoration-none" href="/profile/edit">
                                 Settings
                             </a>
                         </li>
                         <li><hr class="dropdown-divider profile-dropdown-divider"></li>
                         <li>
-                            <a class="dropdown-item profile-dropdown-item logout" href="/logout">
+                            <a class="dropdown-item profile-dropdown-item logout text-decoration-none" href="/logout">
                                 Logout
                             </a>
                         </li>

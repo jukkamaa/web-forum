@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+    {{ template "head.html" . }}
+
+<body>
+    {{ template "header.html" . }}
+    {{ template "sidebar.html" . }}
+
+    <div class="page-container">
+
+        <div class="search-result-container">
+            <h5 class="search-result-title">Search Results</h5>
+
+            <div class="card-body p-0">
+                {{ range .ResultNotes }}
+                <div class="border-bottom border-secondary">
+                    <div class="row align-items-center p-3">
+                        <!-- Topic Column -->
+                        <div class="col-8">
+                            <div class="d-flex align-items-start">
+                                <!-- Profile Picture -->
+                                <div class="me-3 flex-shrink-0">
+                                    <img src="{{ if .ProfilePicture }}{{ .ProfilePicture }}{{ else }}/assets/profiles/default_icon.png{{ end }}" 
+                                         alt="Profile Picture" 
+                                         class="rounded-circle" >
+                                </div>
+                                <!-- Post Content -->
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1 fw-semibold text-tertiary">
+                                        <a href="/post/{{ .ID }}" class="text-decoration-none text-tertiary">
+                                            {{ .Title }}
+                                        </a>
+                                    </h6>
+                                    <p class="mb-1 small text-accent">
+                                        Created by {{ if .Username }}{{ .Username }}{{ else }}User{{ end }} • 
+                                        Posted: {{ .CreatedAt.Format "02.01.06 15:04" }}
+                                    </p>
+                                    <p class="mb-0 small text-muted">
+                                        {{ if gt (len .Content) 200 }}
+                                            {{ substr .Content 0 200 }}... <span class="text-accent">read more</span>
+                                        {{ else }}
+                                            {{ .Content }}
+                                        {{ end }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {{ end }}
+            </div>
+        </div>
+    </div>
+</body>
+</html>
