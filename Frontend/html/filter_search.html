@@ -24,12 +24,12 @@
                 <!-- Main Search Bar -->
                 <div class="row mb-4">
                     <div class="col-md-6">
-                        <input type="text" name="query" class="form-control form-control-lg filter-input" placeholder="Search">
+                        <input type="text" name="query" class="form-control form-control-lg filter-input" placeholder="Search" value="{{ .Query }}">
                     </div>
                     <div class="col-md-4">
                         <select name="type" class="form-select form-select-lg filter-dropdown">
-                            <option value="posts">Topics/posts</option>
-                            <option value="users">Users</option>
+                            <option value="posts" {{ if eq .Type "posts" }}selected{{ end }}>Topics/posts</option>
+                            <option value="users" {{ if eq .Type "users" }}selected{{ end }}>Users</option>
                         </select>
                     </div>
                     <div class="col-md-2">
@@ -55,7 +55,7 @@
                             <select name="category" class="form-select filter-dropdown">
                                 <option value="">All Categories</option>
                                 {{ range .Categories }}
-                                    <option value="{{ .Name }}">{{ .Name }}</option>
+                                    <option value="{{ .Name }}" {{ if eq .Name $.Category }}selected{{ end }}>{{ .Name }}</option>
                                 {{ end }}
                             </select>
                         </div>
@@ -64,7 +64,7 @@
                         <div class="filter-section">
                             <label class="form-label text-uppercase fw-bold filter-label">Tagged</label>
                             <div class="input-group">
-                                <input type="text" name="tags" class="form-control filter-input" placeholder="Enter tags (comma-separated)">
+                                <input type="text" name="tags" class="form-control filter-input" placeholder="Enter tags (comma-separated)" value="{{ .Tags }}">
                             </div>
                         </div>
 
@@ -72,7 +72,7 @@
                         <div class="filter-section">
                             <label class="form-label text-uppercase fw-bold filter-label">Posted by</label>
                             <div class="input-group">
-                                <input type="text" name="posted_by" class="form-control filter-input" placeholder="Enter username">
+                                <input type="text" name="posted_by" class="form-control filter-input" placeholder="Enter username" value="{{ .PostedBy }}">
                             </div>
                         </div>
 
@@ -81,10 +81,11 @@
                             <label class="form-label text-uppercase fw-bold filter-label">Posted</label>
                             <div class="d-flex gap-2">
                                 <select name="date_filter" class="form-select filter-dropdown date-dropdown">
-                                    <option value="before">before</option>
-                                    <option value="after">after</option>
+                                    <option value="">Any Time</option>
+                                    <option value="before" {{ if eq .DateFilter "before" }}selected{{ end }}>before</option>
+                                    <option value="after" {{ if eq .DateFilter "after" }}selected{{ end }}>after</option>
                                 </select>
-                                <input type="date" name="posted_date" class="form-control filter-input">
+                                <input type="date" name="posted_date" class="form-control filter-input" value="{{ .PostedDate }}">
                             </div>
                         </div>
                     </div>
@@ -124,7 +125,7 @@
                                                         </p>
                                                         {{ if gt (len .Content) 200 }}
                                                             <p class="mb-0 small text-muted">
-                                                                {{ slice .Content 0 200 }}... 
+                                                                {{ substr .Content 0 200 }}... 
                                                                 <a href="/post/{{ .ID }}" class="text-accent">read more</a>
                                                             </p>
                                                         {{ else }}
@@ -139,8 +140,23 @@
                                     </div>
                                 {{ end }}
                             </div>
+                            <!-- Pagination -->
+                            {{ if gt (len .Result.Posts) 0 }}
+                            <nav aria-label="Page navigation" class="mt-4">
+                                <ul class="pagination">
+                                    {{ if gt .Page 1 }}
+                                    <li class="page-item">
+                                        <a class="page-link" href="/search?query={{ .Query }}&type={{ .Type }}&category={{ .Category }}&tags={{ .Tags }}&posted_by={{ .PostedBy }}&date_filter={{ .DateFilter }}&posted_date={{ .PostedDate }}&page={{ .Page | add -1 }}">Previous</a>
+                                    </li>
+                                    {{ end }}
+                                    <li class="page-item">
+                                        <a class="page-link" href="/search?query={{ .Query }}&type={{ .Type }}&category={{ .Category }}&tags={{ .Tags }}&posted_by={{ .PostedBy }}&date_filter={{ .DateFilter }}&posted_date={{ .PostedDate }}&page={{ .Page | add 1 }}">Next</a>
+                                    </li>
+                                </ul>
+                            </nav>
+                            {{ end }}
                         {{ else }}
-                            <p class="text-muted">No posts found.</p>
+                            <p class="text-muted">No posts found for "{{ .Query }}".</p>
                         {{ end }}
                     {{ else if eq .Type "users" }}
                         {{ if .Result.Users }}
@@ -167,7 +183,7 @@
                                                         {{ if .Bio.Valid }}
                                                             {{ if gt (len .Bio.String) 200 }}
                                                                 <p class="mb-0 small text-muted">
-                                                                    {{ slice .Bio.String 0 200 }}... 
+                                                                    {{ substr .Bio.String 0 200 }}... 
                                                                     <a href="/profile/{{ if .Username.Valid }}{{ .Username.String }}{{ else }}user{{ end }}" class="text-accent">read more</a>
                                                                 </p>
                                                             {{ else }}
@@ -185,12 +201,27 @@
                                     </div>
                                 {{ end }}
                             </div>
+                            <!-- Pagination -->
+                            {{ if gt (len .Result.Users) 0 }}
+                            <nav aria-label="Page navigation" class="mt-4">
+                                <ul class="pagination">
+                                    {{ if gt .Page 1 }}
+                                    <li class="page-item">
+                                        <a class="page-link" href="/search?query={{ .Query }}&type={{ .Type }}&category={{ .Category }}&tags={{ .Tags }}&posted_by={{ .PostedBy }}&date_filter={{ .DateFilter }}&posted_date={{ .PostedDate }}&page={{ .Page | add -1 }}">Previous</a>
+                                    </li>
+                                    {{ end }}
+                                    <li class="page-item">
+                                        <a class="page-link" href="/search?query={{ .Query }}&type={{ .Type }}&category={{ .Category }}&tags={{ .Tags }}&posted_by={{ .PostedBy }}&date_filter={{ .DateFilter }}&posted_date={{ .PostedDate }}&page={{ .Page | add 1 }}">Next</a>
+                                    </li>
+                                </ul>
+                            </nav>
+                            {{ end }}
                         {{ else }}
-                            <p class="text-muted">No users found.</p>
+                            <p class="text-muted">No users found for "{{ .Query }}".</p>
                         {{ end }}
                     {{ end }}
                 {{ else }}
-                    <p class="text-muted">No search performed yet.</p>
+                    <p class="text-muted">Enter a search query to see results.</p>
                 {{ end }}
             </div>
         </div>

@@ -8,12 +8,16 @@
         <!-- Search Bar (Center) -->
         <div class="d-flex align-items-center mx-auto search-container">
             <div class="input-group search-input-group">
-                <span class="input-group-text search-input-icon">
-                    <a href="/search_result" class="d-flex align-items-center justify-content-center w-100 h-100 text-decoration-none">
-                        <img src="/assets/search.png" alt="Search" width="18" height="18">
-                    </a>
-                </span>
-                <input type="text" class="form-control search-input-field" placeholder="Search">
+                <form action="/search" method="GET">
+                    <span class="input-group-text search-input-icon">
+                        <button type="submit" class="btn d-flex align-items-center justify-content-center w-100 h-100 text-decoration-none">
+                            <img src="/assets/search.png" alt="Search" width="18" height="18">
+                        </button>
+                    </span>
+                    <input type="text" name="query" class="form-control search-input-field" placeholder="Search">
+                    <input type="hidden" name="type" value="posts">
+                </form>
+
                 <a href="/filter_search" class="input-group-text search-input-icon text-decoration-none">
                     <img src="/assets/filter.png" alt="Filter" width="18" height="18">
                 </a>

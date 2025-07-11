@@ -123,6 +123,9 @@ func main() {
 			return s[start:end]
 		},
 		"upper": strings.ToUpper,
+		"add": func(a, b int) int {
+        	return a + b
+    	},
 	})
 
 	router.LoadHTMLGlob("Frontend/html/*")
