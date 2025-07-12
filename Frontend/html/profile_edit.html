@@ -12,7 +12,7 @@
                 <div class="profile-edit-upload-section">
                     <input type="file" name="profile_picture" id="profile_picture" accept=".png,.jpg,.jpeg,.svg" hidden>
                     <a href="#" onclick="document.getElementById('profile_picture').click(); return false;" class="profile-edit-upload-btn">
-                        <img src="/assets/add_icon.png" alt="Add profile picture" width="30" height="30">
+                        <img id="upload-preview" src="/assets/add_icon.png" alt="Add profile picture" class="default-icon">
                     </a>
                     <p class="profile-edit-upload-text">Click to upload profile picture</p>
                 </div>
@@ -37,4 +37,26 @@
         </div>
     </div>
 </body>
-</html>
+
+<script>
+document.getElementById('profile_picture').addEventListener('change', function(event) {
+    const file = event.target.files[0];
+    const preview = document.getElementById('upload-preview');
+    
+    if (file) {
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+            preview.src = e.target.result;
+            preview.alt = "Profile picture preview";
+            preview.className = "uploaded"; // Switch to uploaded class
+        };
+        
+        reader.readAsDataURL(file);
+    } else {
+        preview.src = "/assets/add_icon.png";
+        preview.alt = "Add profile picture";
+        preview.className = "default-icon"; // Switch back to default class
+    }
+});
+</script>

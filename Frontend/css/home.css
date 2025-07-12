@@ -1150,3 +1150,30 @@ hr {
     color: var(--text-color) !important;
 }
 
+/* Make the upload button circular for profile pictures */
+.profile-edit-upload-btn {
+    border-radius: 50% !important;
+    width: 80px;
+    height: 80px;
+    overflow: hidden;
+}
+
+.profile-edit-upload-btn img {
+    object-fit: contain; /* Changed from 'cover' to 'contain' */
+}
+
+/* Only make uploaded images fill the space */
+.profile-edit-upload-btn img.uploaded {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+/* Keep default icon smaller */
+.profile-edit-upload-btn img.default-icon {
+    width: 30px !important;
+    height: 30px !important;
+    object-fit: contain;
+}
+
