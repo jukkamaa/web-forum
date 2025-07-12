@@ -967,22 +967,6 @@ hr {
     transition: all 0.2s ease;
 }
 
-/* Header Search Input Focus State - Target specific class */
-.search-input-field:focus {
-    background-color: var(--bg-color) !important;
-    border-color: var(--border-color) !important;
-    box-shadow: none !important;
-    color: var(--text-color) !important;
-}
-
-/* Also target the Bootstrap form-control focus state */
-.search-input-field.form-control:focus {
-    background-color: var(--bg-color) !important;
-    border-color: var(--border-color) !important;
-    box-shadow: none !important;
-    color: var(--text-color) !important;
-}
-
 /* Home page post title/username alignment */
 .d-flex.align-items-start {
     align-items: flex-start !important;
@@ -1149,5 +1133,20 @@ hr {
     font-weight: 600;
     padding: 0.5rem 1rem;
     background-color: var(--border-color);
+}
+
+/* Remove search input background change when typing/focused */
+.search-input-field:focus {
+    background-color: var(--search-bg) !important;
+    border-color: var(--border-color) !important;
+    box-shadow: none !important;
+    color: var(--text-color) !important;
+}
+
+.search-input-field.form-control:focus {
+    background-color: var(--search-bg) !important;
+    border-color: var(--border-color) !important;
+    box-shadow: none !important;
+    color: var(--text-color) !important;
 }
 
