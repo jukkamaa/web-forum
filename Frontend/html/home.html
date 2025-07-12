@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-    {{ template "head.html" . }}
+{{ template "head.html" . }}
 
 <body>
     {{ template "header.html" . }}
@@ -12,47 +12,62 @@
             <div class="d-flex gap-2 mb-4 flex-wrap" id="filter-buttons">
                 <!-- Categories Dropdown -->
                 <div class="dropdown">
-                    <button class="btn dropdown-toggle px-3 py-2 filter-btn" data-bs-toggle="dropdown" 
-                            onclick="setActiveFilter(this)" id="categoriesDropdown">
-                        <span id="categorySquare" class="me-2 d-inline-block category-square category-square-empty"></span>
+                    <button class="btn dropdown-toggle px-3 py-2 filter-btn" data-bs-toggle="dropdown"
+                        onclick="setActiveFilter(this)" id="categoriesDropdown">
+                        <span id="categorySquare"
+                            class="me-2 d-inline-block category-square category-square-empty"></span>
                         <span id="categoryText">categories</span>
                     </button>
                     <ul class="dropdown-menu custom-dropdown">
                         {{ if .Categories }}
                         {{ range .Categories }}
                         <li>
-                            <a class="dropdown-item py-2 custom-dropdown-item" href="#" 
-                               onclick="selectCategory('{{ .Name }}', '{{ .Color }}'); return false;">
-                                <span class="me-2 d-inline-block category-square" data-color="{{ .Color }}"></span>{{ .Name }}
+                            <a class="dropdown-item py-2 custom-dropdown-item" href="#"
+                                onclick="selectCategory('{{ .Name }}', '{{ .Color }}'); return false;">
+                                <span class="me-2 d-inline-block category-square" data-color="{{ .Color }}"></span>{{
+                                .Name }}
                             </a>
                         </li>
                         {{ end }}
-                        <li><hr class="dropdown-divider custom-divider"></li>
+                        <li>
+                            <hr class="dropdown-divider custom-divider">
+                        </li>
                         {{ else }}
                         <li>
-                        <span class="dropdown-item py-2 custom-dropdown-item text-accent">
-                        No categories yet
-                    </span>
+                            <span class="dropdown-item py-2 custom-dropdown-item text-accent">
+                                No categories yet
+                            </span>
                         </li>
-                        <li><hr class="dropdown-divider custom-divider"></li>
+                        <li>
+                            <hr class="dropdown-divider custom-divider">
+                        </li>
                         {{ end }}
                         <li>
-                            <a class="dropdown-item py-2 custom-dropdown-item reset-item" href="#" 
-                               onclick="selectCategory('categories', ''); return false;">
+                            <a class="dropdown-item py-2 custom-dropdown-item reset-item" href="#"
+                                onclick="selectCategory('categories', ''); return false;">
                                 <span class="me-2 bullet">↺</span>Reset
                             </a>
                         </li>
                     </ul>
                 </div>
-                
+
                 <!-- Filter Buttons -->
-                <button class="btn px-3 py-2 filter-btn active-filter" onclick="setActiveFilter(this)">Latest</button>
-                <button class="btn px-3 py-2 filter-btn" onclick="setActiveFilter(this)">Top</button>
-                <button class="btn px-3 py-2 filter-btn" onclick="setActiveFilter(this)">Liked</button>
-                <button class="btn px-3 py-2 filter-btn" onclick="setActiveFilter(this)">All</button>
+                <a href="/?filter=latest{{ if .CurrentCategory }}&category={{ .CurrentCategory }}{{ end }}"
+                    class="btn px-3 py-2 filter-btn {{ if eq .CurrentFilter " latest" }}active-filter{{ end
+                    }}">Latest</a>
+
+                <a href="/?filter=top{{ if .CurrentCategory }}&category={{ .CurrentCategory }}{{ end }}"
+                    class="btn px-3 py-2 filter-btn {{ if eq .CurrentFilter " top" }}active-filter{{ end }}">Top</a>
+
+                <a href="/?filter=liked{{ if .CurrentCategory }}&category={{ .CurrentCategory }}{{ end }}"
+                    class="btn px-3 py-2 filter-btn {{ if eq .CurrentFilter " liked" }}active-filter{{ end }}">Liked</a>
+
+                <a href="/?filter=all{{ if .CurrentCategory }}&category={{ .CurrentCategory }}{{ end }}"
+                    class="btn px-3 py-2 filter-btn {{ if eq .CurrentFilter " all" }}active-filter{{ end }}">All</a>
+
             </div>
 
-                        <!-- Forum Posts Table -->
+            <!-- Forum Posts Table -->
             <div class="card-primary">
                 <!-- Table Header -->
                 <div class="card-header-primary">
@@ -79,9 +94,8 @@
                                 <div class="d-flex align-items-start">
                                     <!-- Profile Picture -->
                                     <div class="me-3 flex-shrink-0">
-                                        <img src="{{ if .ProfilePicture }}{{ .ProfilePicture }}{{ else }}/assets/profiles/default_icon.png{{ end }}" 
-                                             alt="Profile Picture" 
-                                             class="rounded-circle" >
+                                        <img src="{{ if .ProfilePicture }}{{ .ProfilePicture }}{{ else }}/assets/profiles/default_icon.png{{ end }}"
+                                            alt="Profile Picture" class="rounded-circle">
                                     </div>
                                     <!-- Post Content -->
                                     <div class="flex-grow-1">
@@ -91,26 +105,27 @@
                                             </a>
                                         </h6>
                                         <p class="mb-1 small text-accent">
-                                            Created by {{ if .Username }}{{ .Username }}{{ else }}User{{ end }} • 
+                                            Created by {{ if .Username }}{{ .Username }}{{ else }}User{{ end }} •
                                             Posted: {{ .CreatedAt.Format "02.01.06 15:04" }}
                                         </p>
                                         <p class="mb-0 small text-muted">
                                             {{ if gt (len .Content) 200 }}
-                                                {{ substr .Content 0 200 }}... <span class="text-accent">read more</span>
+                                            {{ substr .Content 0 200 }}... <a href="/post/{{ .ID }}" class="text-accent">read more</a>
                                             {{ else }}
-                                                {{ .Content }}
+                                            {{ .Content }}
                                             {{ end }}
                                         </p>
                                     </div>
                                 </div>
                             </div>
-                            
+
                             <!-- Replies Column -->
                             <div class="col-2 text-center">
-                                <span class="text-primary card-replies-val">{{ if eq .Replies 0 }}0{{ else }}{{ .Replies }}{{ end }}</span>
+                                <span class="text-primary card-replies-val">{{ if eq .Replies 0 }}0{{ else }}{{ .Replies
+                                    }}{{ end }}</span>
                                 <br>
                             </div>
-                            
+
                             <!-- Activity Column -->
                             <div class="col-2 text-center">
                                 <span class="text-primary card-activity-val">{{ .CreatedAt.Format "02.01.06 15:04"}}</span>
@@ -142,7 +157,7 @@
             document.querySelectorAll('.filter-btn').forEach(btn => {
                 btn.classList.remove('active-filter');
             });
-            
+
             // Add active class to clicked button
             clickedButton.classList.add('active-filter');
         }
@@ -159,9 +174,9 @@
         }
 
         // Optional: Add some additional front-end enhancements
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             // Set background colors for category squares in dropdown
-            document.querySelectorAll('.category-square[data-color]').forEach(function(square) {
+            document.querySelectorAll('.category-square[data-color]').forEach(function (square) {
                 var color = square.getAttribute('data-color');
                 square.style.backgroundColor = color;
             });
@@ -169,33 +184,34 @@
             // Update dropdown button based on current category filter
             var urlParams = new URLSearchParams(window.location.search);
             var currentCategory = urlParams.get('category');
-            
+
             if (currentCategory) {
                 var categorySquare = document.getElementById('categorySquare');
                 var categoryText = document.getElementById('categoryText');
                 var categoriesDropdown = document.getElementById('categoriesDropdown');
-                
+
                 // Find the color for this category
                 var categoryElement = document.querySelector('.custom-dropdown-item[onclick*="' + currentCategory + '"]');
                 if (categoryElement) {
                     var colorSpan = categoryElement.querySelector('.category-square[data-color]');
                     if (colorSpan) {
                         var categoryColor = colorSpan.getAttribute('data-color');
-                        
+
                         // Update the dropdown button
                         categoryText.textContent = currentCategory;
                         categorySquare.classList.remove('category-square-empty');
                         categorySquare.style.backgroundColor = categoryColor;
                         categorySquare.style.border = 'none';
-                        
+
                         // Set as active filter
                         setActiveFilter(categoriesDropdown);
                     }
                 }
             }
-            
+
             console.log('Home page loaded successfully');
         });
     </script>
 </body>
+
 </html>
