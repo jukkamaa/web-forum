@@ -1,0 +1,16 @@
+# Go build output
+app
+*.exe
+*.out
+*.test
+*.o
+
+# Git & editor stuff
+.git
+*.swp
+.vscode
+.idea
+
+# OS junk
+.DS_Store
+Thumbs.db

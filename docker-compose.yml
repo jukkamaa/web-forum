@@ -1,0 +1,12 @@
+version: "3.9"
+
+services:
+  lions-forum:
+    build: .
+    container_name: lions-forum
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./notes.db:/app/notes.db
+      - ./Frontend:/app/Frontend
+    restart: unless-stopped

@@ -74,20 +74,20 @@ func initDB() {
 	}
 
 	// Create tags table
-    createTagsTable := `
+	createTagsTable := `
         CREATE TABLE IF NOT EXISTS tags (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL UNIQUE,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         );`
 
-    _, err = db.Exec(createTagsTable)
-    if err != nil {
-        log.Fatal(err)
-    }
+	_, err = db.Exec(createTagsTable)
+	if err != nil {
+		log.Fatal(err)
+	}
 
-    // Create note_tags table
-    createNoteTagsTable := `
+	// Create note_tags table
+	createNoteTagsTable := `
         CREATE TABLE IF NOT EXISTS note_tags (
             note_id INTEGER NOT NULL,
             tag_id INTEGER NOT NULL,
@@ -97,10 +97,10 @@ func initDB() {
             FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE
         );`
 
-    _, err = db.Exec(createNoteTagsTable)
-    if err != nil {
-        log.Fatal(err)
-    }
+	_, err = db.Exec(createNoteTagsTable)
+	if err != nil {
+		log.Fatal(err)
+	}
 }
 
 func main() {
@@ -124,8 +124,8 @@ func main() {
 		},
 		"upper": strings.ToUpper,
 		"add": func(a, b int) int {
-        	return a + b
-    	},
+			return a + b
+		},
 	})
 
 	router.LoadHTMLGlob("Frontend/html/*")

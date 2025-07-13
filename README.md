@@ -86,6 +86,29 @@ cd literary-lions
 
 ---
 
+### Runnin the Application using Docker 🐳
+
+1. **Build the docker image using terminal.**
+
+```
+docker build -t docker build -t lions-forum .
+```
+
+2. **Run the container:**
+
+```sh
+docker run -p 8080:8080 lions-forum
+```
+
+#### OR
+
+1. You can also build and run the container using the 
+    [docker-compose.yml] file using this command:
+
+```
+docker-compose up --build
+```
+
 👥 Collaborators
 - Chavilah Wong 
 - Iida Puomila
