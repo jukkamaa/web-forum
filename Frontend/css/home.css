@@ -712,13 +712,20 @@ html, body {
     align-items: center;
     justify-content: flex-end;
     width: 100%;
+    gap: 8px;
 }
 
 .like-container {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    width: 100%;
+}
+
+.dislike-container {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: 8px;
 }
 
 .like-btn {

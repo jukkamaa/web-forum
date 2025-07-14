@@ -46,6 +46,12 @@
                                         <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
                                         <span id="post-likes-{{ .PostID }}">{{ .likes }}</span>
                                     </button>
+                                </div>
+                                <div class="dislike-container">
+                                    <button class="btn btn-link p-0 like-btn text-decoration-none text-light" data-post-id="{{ .PostID }}" onclick="toggleDislike('post', '{{ .PostID }}')">
+                                        <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px; rotate: 180deg;">
+                                        <span id="post-dislikes-{{ .PostID }}">{{ .dislikes }}</span>
+                                    </button>
                                 </div>                            
                             </div>
                         </div>
@@ -76,6 +82,12 @@
                                     <button class="btn btn-link p-0 like-btn text-decoration-none text-light" onclick="toggleLike('reply', '{{ $reply.ID }}')">
                                         <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
                                         <span id="reply-likes-{{ $reply.ID }}">{{ $reply.Likes }}</span>
+                                    </button>
+                                </div>
+                                <div class="dislike-container">
+                                    <button class="btn btn-link p-0 like-btn text-decoration-none text-light" onclick="toggleDislike('reply', '{{ $reply.ID }}')">
+                                        <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px; rotate: 180deg;">
+                                        <span id="reply-dislikes-{{ $reply.ID }}">{{ $reply.dislikes }}</span>
                                     </button>
                                 </div>
                             </div>
@@ -171,6 +183,20 @@
                 }
             }
         }
+
+        // Apply category badge colors
+        document.addEventListener('DOMContentLoaded', function() {
+            const categoryBadges = document.querySelectorAll('.category-badge');
+            categoryBadges.forEach(badge => {
+                const color = badge.getAttribute('data-color');
+                if (color && color.trim() !== '') {
+                    badge.style.backgroundColor = color;
+                } else {
+                    // Fallback color if no color is set
+                    badge.style.backgroundColor = '#6c757d';
+                }
+            });
+        });
     </script>
 </body>
 </html>

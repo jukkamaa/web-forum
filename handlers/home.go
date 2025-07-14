@@ -13,29 +13,31 @@ import (
 
 // Note represents a single note (post) in the system.
 type Note struct {
-	ID             int       `json:"id"`             // Unique identifier for the note
-	Title          string    `json:"title"`          // Title of the note
-	Content        string    `json:"content"`        // Content body of the note
-	Category       string    `json:"category"`       // Category the note belongs to
-	CreatedAt      time.Time `json:"created_at"`     // Timestamp when the note was created
-	IsPublic       bool      `json:"is_public"`      // Indicates if the note is publicly accessible
-	Replies        int       `json:"replies"`        // Number of replies to the note
-	Likes          int       `json:"likes"`          // Number of likes on the note
-	UserID         int       `json:"user_id"`        // ID of the user who created the note
-	Username       string    `json:"username"`       // Username of the note's creator
+	ID             int       `json:"id"`              // Unique identifier for the note
+	Title          string    `json:"title"`           // Title of the note
+	Content        string    `json:"content"`         // Content body of the note
+	Category       string    `json:"category"`        // Category the note belongs to
+	CreatedAt      time.Time `json:"created_at"`      // Timestamp when the note was created
+	IsPublic       bool      `json:"is_public"`       // Indicates if the note is publicly accessible
+	Replies        int       `json:"replies"`         // Number of replies to the note
+	Likes          int       `json:"likes"`           // Number of likes on the note
+	Dislikes       int       `json:"dislikes"`        // Number of dislikes on the note
+	UserID         int       `json:"user_id"`         // ID of the user who created the note
+	Username       string    `json:"username"`        // Username of the note's creator
 	ProfilePicture string    `json:"profile_picture"` // URL or path to the creator's profile picture
 }
 
 // Reply represents a reply to a note.
 type Reply struct {
-	ID              int       `json:"id"`               // Unique identifier for the reply
-	PostID          int       `json:"post_id"`          // ID of the note being replied to
-	ReplyUserID     int       `json:"reply_user_id"`    // ID of the user who posted the reply
-	Content         string    `json:"content"`          // Content of the reply
-	CreatedAt       time.Time `json:"created_at"`       // Timestamp when the reply was created
-	DaysAgo         int       `json:"days_ago"`         // Days since the reply was posted
-	Likes           int       `json:"likes"`            // Number of likes on the reply
-	ReplyUsername   string    `json:"reply_username"`   // Username of the reply's author
+	ID              int       `json:"id"`                // Unique identifier for the reply
+	PostID          int       `json:"post_id"`           // ID of the note being replied to
+	ReplyUserID     int       `json:"reply_user_id"`     // ID of the user who posted the reply
+	Content         string    `json:"content"`           // Content of the reply
+	CreatedAt       time.Time `json:"created_at"`        // Timestamp when the reply was created
+	DaysAgo         int       `json:"days_ago"`          // Days since the reply was posted
+	Likes           int       `json:"likes"`             // Number of likes on the reply
+	Dislikes        int       `json:"dislikes"`          // Number of dislikes on the reply
+	ReplyUsername   string    `json:"reply_username"`    // Username of the reply's author
 	ReplyProfilePic string    `json:"reply_profile_pic"` // URL or path to the reply author's profile picture
 }
 
@@ -55,22 +57,23 @@ type User struct {
 
 // Notification represents a user notification.
 type Notification struct {
-	ID        int       `json:"id"`              // Unique identifier for the notification
-	UserID    int       `json:"user_id"`         // ID of the user receiving the notification
-	Type      string    `json:"type"`            // Type of notification (e.g., "post_like", "reply_like", "post_reply")
-	Message   string    `json:"message"`         // Notification message content
-	PostID    int       `json:"post_id"`         // ID of the associated note
+	ID        int       `json:"id"`                 // Unique identifier for the notification
+	UserID    int       `json:"user_id"`            // ID of the user receiving the notification
+	Type      string    `json:"type"`               // Type of notification (e.g., "post_like", "reply_like", "post_reply")
+	Message   string    `json:"message"`            // Notification message content
+	PostID    int       `json:"post_id"`            // ID of the associated note
 	ReplyID   *int      `json:"reply_id,omitempty"` // ID of the associated reply (optional)
-	CreatedAt time.Time `json:"created_at"`      // Timestamp when the notification was created
-	IsRead    bool      `json:"is_read"`         // Indicates if the notification has been read
-	TimeAgo   string    `json:"time_ago"`        // Human-readable time since notification creation
-	LinkURL   string    `json:"link_url"`        // URL to the related content
+	CreatedAt time.Time `json:"created_at"`         // Timestamp when the notification was created
+	IsRead    bool      `json:"is_read"`            // Indicates if the notification has been read
+	TimeAgo   string    `json:"time_ago"`           // Human-readable time since notification creation
+	LinkURL   string    `json:"link_url"`           // URL to the related content
 }
 
 // getUserFromSession retrieves the authenticated user from the session token stored in a cookie.
 // Parameters:
 //   - db: Database connection
 //   - c: Gin context for accessing the session cookie
+//
 // Returns:
 //   - *User: Pointer to the authenticated user, or nil if not authenticated
 func getUserFromSession(db *sql.DB, c *gin.Context) *User {
@@ -99,6 +102,7 @@ func getUserFromSession(db *sql.DB, c *gin.Context) *User {
 // ShowCreateNotePage renders the page for creating a new note.
 // Parameters:
 //   - db: Database connection
+//
 // Returns:
 //   - gin.HandlerFunc: Handler for the create note page
 func ShowCreateNotePage(db *sql.DB) gin.HandlerFunc {
@@ -118,6 +122,7 @@ func ShowCreateNotePage(db *sql.DB) gin.HandlerFunc {
 // ShowFilterSearchPage renders the page for filtering and searching notes.
 // Parameters:
 //   - db: Database connection
+//
 // Returns:
 //   - gin.HandlerFunc: Handler for the filter/search page
 func ShowFilterSearchPage(db *sql.DB) gin.HandlerFunc {
@@ -137,6 +142,7 @@ func ShowFilterSearchPage(db *sql.DB) gin.HandlerFunc {
 // CreateNote handles the creation of a new note, including tag processing.
 // Parameters:
 //   - db: Database connection
+//
 // Returns:
 //   - gin.HandlerFunc: Handler for creating a new note
 func CreateNote(db *sql.DB) gin.HandlerFunc {
@@ -244,6 +250,7 @@ func CreateNote(db *sql.DB) gin.HandlerFunc {
 // ListNotes retrieves and displays a list of notes based on filter and category parameters.
 // Parameters:
 //   - db: Database connection
+//
 // Returns:
 //   - gin.HandlerFunc: Handler for listing notes
 func ListNotes(db *sql.DB) gin.HandlerFunc {
@@ -260,11 +267,13 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 			if user != nil {
 				query := `SELECT notes.id, notes.title, notes.content, notes.category, notes.is_public, notes.created_at, notes.user_id, users.username, users.profile_picture,
                           COALESCE(like_counts.like_count, 0) as likes,
+                          COALESCE(dislike_counts.dislike_count, 0) as dislikes,
                           COALESCE(reply_counts.reply_count, 0) as replies
                           FROM notes 
                           LEFT JOIN users ON notes.user_id = users.id 
                           LEFT JOIN likes ON notes.id = likes.post_id AND likes.user_id = ?
                           LEFT JOIN (SELECT post_id, COUNT(*) as like_count FROM likes GROUP BY post_id) like_counts ON notes.id = like_counts.post_id
+                          LEFT JOIN (SELECT post_id, COUNT(*) as dislike_count FROM dislikes GROUP BY post_id) dislike_counts ON notes.id = dislike_counts.post_id
                           LEFT JOIN (SELECT post_id, COUNT(*) as reply_count FROM replies GROUP BY post_id) reply_counts ON notes.id = reply_counts.post_id
                           WHERE likes.user_id = ?`
 				args := []interface{}{user.ID, user.ID}
@@ -282,7 +291,7 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 
 				for rows.Next() {
 					var note Note
-					if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.IsPublic, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Replies); err != nil {
+					if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.IsPublic, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Dislikes, &note.Replies); err != nil {
 						c.JSON(http.StatusInternalServerError, gin.H{"error": "Error while scanning liked posts"})
 						return
 					}
@@ -295,10 +304,12 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 			// Handle other filters (latest, top, all)
 			query := `SELECT notes.id, notes.title, notes.content, notes.category, notes.is_public, notes.created_at, notes.user_id, users.username, users.profile_picture,
                       COALESCE(like_counts.like_count, 0) as likes,
+                      COALESCE(dislike_counts.dislike_count, 0) as dislikes,
                       COALESCE(reply_counts.reply_count, 0) as replies
                       FROM notes 
                       LEFT JOIN users ON notes.user_id = users.id 
                       LEFT JOIN (SELECT post_id, COUNT(*) as like_count FROM likes GROUP BY post_id) like_counts ON notes.id = like_counts.post_id
+                      LEFT JOIN (SELECT post_id, COUNT(*) as dislike_count FROM dislikes GROUP BY post_id) dislike_counts ON notes.id = dislike_counts.post_id
                       LEFT JOIN (SELECT post_id, COUNT(*) as reply_count FROM replies GROUP BY post_id) reply_counts ON notes.id = reply_counts.post_id
                       WHERE 1=1`
 			args := []interface{}{}
@@ -329,7 +340,7 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 
 			for rows.Next() {
 				var note Note
-				if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.IsPublic, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Replies); err != nil {
+				if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.IsPublic, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Dislikes, &note.Replies); err != nil {
 					c.JSON(http.StatusInternalServerError, gin.H{"error": "Error while scanning posts"})
 					return
 				}
@@ -364,6 +375,7 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 // getCategories retrieves all categories from the database.
 // Parameters:
 //   - db: Database connection
+//
 // Returns:
 //   - []Category: List of categories
 func getCategories(db *sql.DB) []Category {
@@ -387,6 +399,7 @@ func getCategories(db *sql.DB) []Category {
 // DeleteNote deletes a note by its ID.
 // Parameters:
 //   - db: Database connection
+//
 // Returns:
 //   - gin.HandlerFunc: Handler for deleting a note
 func DeleteNote(db *sql.DB) gin.HandlerFunc {
@@ -409,6 +422,7 @@ func DeleteNote(db *sql.DB) gin.HandlerFunc {
 // ShowPostPage displays a specific note and its replies.
 // Parameters:
 //   - db: Database connection
+//
 // Returns:
 //   - gin.HandlerFunc: Handler for displaying a note page
 func ShowPostPage(db *sql.DB) gin.HandlerFunc {
@@ -420,13 +434,15 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 		var note Note
 		query := `SELECT notes.id, notes.title, notes.content, notes.category, notes.created_at, notes.user_id, users.username, users.profile_picture,
                   COALESCE(like_counts.like_count, 0) as likes,
+                  COALESCE(dislike_counts.dislike_count, 0) as dislikes,
                   COALESCE(reply_counts.reply_count, 0) as replies
                   FROM notes 
                   LEFT JOIN users ON notes.user_id = users.id 
                   LEFT JOIN (SELECT post_id, COUNT(*) as like_count FROM likes GROUP BY post_id) like_counts ON notes.id = like_counts.post_id
+                  LEFT JOIN (SELECT post_id, COUNT(*) as dislike_count FROM dislikes GROUP BY post_id) dislike_counts ON notes.id = dislike_counts.post_id
                   LEFT JOIN (SELECT post_id, COUNT(*) as reply_count FROM replies GROUP BY post_id) reply_counts ON notes.id = reply_counts.post_id
                   WHERE notes.id = ?`
-		err := db.QueryRow(query, id).Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Replies)
+		err := db.QueryRow(query, id).Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Dislikes, &note.Replies)
 		if err != nil {
 			c.HTML(http.StatusNotFound, "404.html", nil)
 			return
@@ -438,10 +454,12 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 		// Fetch replies for the note
 		var replies []Reply
 		repliesQuery := `SELECT replies.id, replies.post_id, replies.user_id, replies.content, replies.created_at, users.username, users.profile_picture,
-                         COALESCE(reply_like_counts.like_count, 0) as likes
+                         COALESCE(reply_like_counts.like_count, 0) as likes,
+                         COALESCE(reply_dislike_counts.dislike_count, 0) as dislikes
                          FROM replies 
                          LEFT JOIN users ON replies.user_id = users.id 
                          LEFT JOIN (SELECT reply_id, COUNT(*) as like_count FROM reply_likes GROUP BY reply_id) reply_like_counts ON replies.id = reply_like_counts.reply_id
+                         LEFT JOIN (SELECT reply_id, COUNT(*) as dislike_count FROM reply_dislikes GROUP BY reply_id) reply_dislike_counts ON replies.id = reply_dislike_counts.reply_id
                          WHERE replies.post_id = ? 
                          ORDER BY replies.created_at ASC`
 		replyRows, err := db.Query(repliesQuery, id)
@@ -449,7 +467,7 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 			defer replyRows.Close()
 			for replyRows.Next() {
 				var reply Reply
-				if err := replyRows.Scan(&reply.ID, &reply.PostID, &reply.ReplyUserID, &reply.Content, &reply.CreatedAt, &reply.ReplyUsername, &reply.ReplyProfilePic, &reply.Likes); err == nil {
+				if err := replyRows.Scan(&reply.ID, &reply.PostID, &reply.ReplyUserID, &reply.Content, &reply.CreatedAt, &reply.ReplyUsername, &reply.ReplyProfilePic, &reply.Likes, &reply.Dislikes); err == nil {
 					// Calculate days since reply creation
 					reply.DaysAgo = int(time.Since(reply.CreatedAt).Hours() / 24)
 					replies = append(replies, reply)
@@ -478,6 +496,7 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 			"Categories":        categories,
 			"replies":           note.Replies,
 			"likes":             note.Likes,
+			"dislikes":          note.Dislikes,
 			"Replies":           replies,
 			"user":              user,
 			"username":          note.Username,
@@ -492,6 +511,7 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 // PreviewSharedNote displays a public note for preview without requiring authentication.
 // Parameters:
 //   - db: Database connection
+//
 // Returns:
 //   - gin.HandlerFunc: Handler for previewing a shared note
 func PreviewSharedNote(db *sql.DB) gin.HandlerFunc {
@@ -516,6 +536,7 @@ func PreviewSharedNote(db *sql.DB) gin.HandlerFunc {
 // ToggleLike handles liking or unliking a note.
 // Parameters:
 //   - db: Database connection
+//
 // Returns:
 //   - gin.HandlerFunc: Handler for toggling likes on a note
 func ToggleLike(db *sql.DB) gin.HandlerFunc {
@@ -576,6 +597,7 @@ func ToggleLike(db *sql.DB) gin.HandlerFunc {
 // CreateReply handles the submission of a new reply to a note.
 // Parameters:
 //   - db: Database connection
+//
 // Returns:
 //   - gin.HandlerFunc: Handler for creating a reply
 func CreateReply(db *sql.DB) gin.HandlerFunc {
@@ -608,7 +630,7 @@ func CreateReply(db *sql.DB) gin.HandlerFunc {
 		_, err = db.Exec("INSERT INTO replies (post_id, user_id, content) VALUES (?, ?, ?)", postID, userID, content)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create reply"})
-		 return
+			return
 		}
 
 		// Create notification for note owner
@@ -629,6 +651,7 @@ func CreateReply(db *sql.DB) gin.HandlerFunc {
 // ToggleReplyLike handles liking or unliking a reply.
 // Parameters:
 //   - db: Database connection
+//
 // Returns:
 //   - gin.HandlerFunc: Handler for toggling likes on a reply
 func ToggleReplyLike(db *sql.DB) gin.HandlerFunc {
@@ -707,6 +730,7 @@ func createNotification(db *sql.DB, userID int, notifType, message string, postI
 // Parameters:
 //   - db: Database connection
 //   - userID: ID of the user
+//
 // Returns:
 //   - []Notification: List of up to 10 recent notifications
 func getUserNotifications(db *sql.DB, userID int) []Notification {
@@ -761,6 +785,7 @@ func getUserNotifications(db *sql.DB, userID int) []Notification {
 // Parameters:
 //   - db: Database connection
 //   - userID: ID of the user
+//
 // Returns:
 //   - int: Number of unread notifications
 func getNotificationCount(db *sql.DB, userID int) int {

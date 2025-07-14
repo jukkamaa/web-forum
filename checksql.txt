@@ -1,0 +1,5 @@
+sqlite3 notes.db
+
+(type your commands)
+
+.quit

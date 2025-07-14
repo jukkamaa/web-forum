@@ -34,13 +34,28 @@ func initDB() {
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		title TEXT NOT NULL,
 		content TEXT NOT NULL,
+		category TEXT NOT NULL DEFAULT '',
 		is_public INTEGER NOT NULL DEFAULT 0,
-		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+		user_id INTEGER NOT NULL,
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+		FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 	);`
 
 	_, err = db.Exec(createTableQuery)
 	if err != nil {
 		log.Fatal(err)
+	}
+
+	// Add category column to existing notes table if it doesn't exist
+	_, err = db.Exec("ALTER TABLE notes ADD COLUMN category TEXT DEFAULT ''")
+	if err != nil {
+		// Column might already exist, that's okay
+	}
+
+	// Add user_id column to existing notes table if it doesn't exist
+	_, err = db.Exec("ALTER TABLE notes ADD COLUMN user_id INTEGER")
+	if err != nil {
+		// Column might already exist, that's okay
 	}
 
 	// Create users table in the same DB
@@ -98,6 +113,150 @@ func initDB() {
         );`
 
 	_, err = db.Exec(createNoteTagsTable)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Create categories table
+	createCategoriesTable := `
+        CREATE TABLE IF NOT EXISTS categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE,
+            color TEXT NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );`
+
+	_, err = db.Exec(createCategoriesTable)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Insert default categories with colors
+	categoriesData := []struct {
+		name  string
+		color string
+	}{
+		{"Classic", "#8B4513"},
+		{"True Crime", "#DC143C"},
+		{"Fantasy", "#9370DB"},
+		{"Mystery", "#2F4F4F"},
+		{"Romance", "#FF69B4"},
+		{"Sci-Fi", "#00CED1"},
+		{"Horror", "#8B0000"},
+		{"Biography", "#DAA520"},
+		{"History", "#B8860B"},
+		{"Self-Help", "#32CD32"},
+	}
+
+	for _, category := range categoriesData {
+		_, err = db.Exec("INSERT OR IGNORE INTO categories (name, color) VALUES (?, ?)", category.name, category.color)
+		if err != nil {
+			log.Printf("Warning: Could not insert category %s: %v", category.name, err)
+		}
+	}
+
+	// Create likes table
+	createLikesTable := `
+        CREATE TABLE IF NOT EXISTS likes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            post_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(post_id, user_id),
+            FOREIGN KEY (post_id) REFERENCES notes(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );`
+
+	_, err = db.Exec(createLikesTable)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Create replies table
+	createRepliesTable := `
+        CREATE TABLE IF NOT EXISTS replies (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            post_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            content TEXT NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (post_id) REFERENCES notes(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );`
+
+	_, err = db.Exec(createRepliesTable)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Create reply_likes table
+	createReplyLikesTable := `
+        CREATE TABLE IF NOT EXISTS reply_likes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            reply_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(reply_id, user_id),
+            FOREIGN KEY (reply_id) REFERENCES replies(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );`
+
+	_, err = db.Exec(createReplyLikesTable)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Create notifications table
+	createNotificationsTable := `
+        CREATE TABLE IF NOT EXISTS notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            type TEXT NOT NULL,
+            message TEXT NOT NULL,
+            post_id INTEGER NOT NULL,
+            reply_id INTEGER,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            is_read BOOLEAN DEFAULT FALSE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (post_id) REFERENCES notes(id) ON DELETE CASCADE,
+            FOREIGN KEY (reply_id) REFERENCES replies(id) ON DELETE CASCADE
+        );`
+
+	_, err = db.Exec(createNotificationsTable)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Create dislikes table
+	createDislikesTable := `
+        CREATE TABLE IF NOT EXISTS dislikes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            post_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(post_id, user_id),
+            FOREIGN KEY (post_id) REFERENCES notes(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );`
+
+	_, err = db.Exec(createDislikesTable)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// Create reply_dislikes table
+	createReplyDislikesTable := `
+        CREATE TABLE IF NOT EXISTS reply_dislikes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            reply_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(reply_id, user_id),
+            FOREIGN KEY (reply_id) REFERENCES replies(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );`
+
+	_, err = db.Exec(createReplyDislikesTable)
 	if err != nil {
 		log.Fatal(err)
 	}
