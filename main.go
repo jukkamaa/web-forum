@@ -157,10 +157,12 @@ func main() {
 	router.POST("/notes/:id/delete", handlers.DeleteNote(db))
 	router.GET("/share/:id", handlers.PreviewSharedNote(db))
 
-	// likes and replies routes
+	// likes/dislikes and replies routes
 	router.POST("/post/:id/like", handlers.ToggleLike(db))
+	router.POST("/post/:id/dislike", handlers.ToggleDisLike(db))
 	router.POST("/post/:id/reply", handlers.CreateReply(db))
 	router.POST("/reply/:id/like", handlers.ToggleReplyLike(db))
+	router.POST("/reply/:id/dislike", handlers.ToggleReplyDisLike(db))
 
 	port := ":8080"
 	log.Printf("Server is running on http://localhost%s", port)

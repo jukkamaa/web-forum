@@ -1,28 +1,36 @@
 <!DOCTYPE html>
 <html lang="en">
     {{ template "head.html" . }}
-
 <body>
     {{ template "header.html" . }}
     {{ template "sidebar.html" . }}
 
     <!-- Sidebar Toggle Button -->
-    <button class="btn sidebar-toggle" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
+    <button class="btn sidebar-toggle" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Toggle sidebar">
         <img src="/assets/side-nav.png" alt="Menu" width="20" height="20">
     </button>
 
     <div class="page-container">
         <div class="container">
+            {{ if .Error }}
+                <div class="alert alert-danger" role="alert">
+                    {{ .Error }}
+                </div>
+            {{ end }}
             <div class="op-post">
                 <div class="post-header">
-                    <h4>{{ .PostTitle }}</h4>
+                    <h4>{{ if .PostTitle }}{{ .PostTitle }}{{ else }}Untitled Post{{ end }}</h4>
                     <p>
-                        {{ range .Categories }}
-                            {{ if eq .Name $.Category }}
-                                <span class="category-badge" data-color="{{ .Color }}">{{ .Name }}</span>  
+                        {{ if .Category }}
+                            {{ range .Categories }}
+                                {{ if eq .Name $.Category }}
+                                    <span class="category-badge" data-color="{{ if .Color }}{{ .Color }}{{ else }}#6c757d{{ end }}">{{ .Name }}</span>  
+                                {{ end }}
                             {{ end }}
+                        {{ else }}
+                            <span class="category-badge" data-color="#6c757d">Uncategorized</span>
                         {{ end }}
-                        {{ if eq .replies 0 }}replies{{ else }}{{ .replies }} replies{{ end }} • {{ .likes }} likes • {{ .CreatedAt.Format "02.01.06 15:04" }}
+                        {{ if eq .replies 0 }}replies{{ else }}{{ .replies }} replies{{ end }} • {{ .likes }} likes • {{ .dislikes }} dislikes • {{ .CreatedAt.Format "02.01.06 15:04" }}
                     </p>
                     <hr>
                 </div>
@@ -30,23 +38,31 @@
                 <div class="post-content">
                     <div class="row">
                         <div class="col-auto">
-                            <img src="{{ .ProfilePicture }}" class="squad-circle">
+                            <img src="{{ if .ProfilePicture }}{{ .ProfilePicture }}{{ else }}/assets/default_profile.png{{ end }}" class="squad-circle" alt="Profile picture">
                         </div>
                         <div class="col">
                             <div class="post-content-row1">
                                 <h5 class="mb-0">{{ if .username }}{{ .username }}{{ else }}User{{ end }}</h5>
-                                <small class="text-light">{{ .days_ago }}</small>
+                                <small class="text-light">{{ if .DaysAgo }}{{ .DaysAgo }} days ago{{ else }}Unknown time{{ end }}</small>
                             </div>
                             <div class="post-content-row2">
-                                <p>{{ .PostContent }}</p>
+                                <p>{{ if .PostContent }}{{ .PostContent }}{{ else }}No content{{ end }}</p>
                             </div>
                             <div class="post-content-row3">
                                 <div class="like-container">
-                                    <button class="btn btn-link p-0 like-btn text-decoration-none text-light" data-post-id="{{ .PostID }}" onclick="toggleLike('post', '{{ .PostID }}')">
-                                        <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
-                                        <span id="post-likes-{{ .PostID }}">{{ .likes }}</span>
-                                    </button>
-                                </div>                            
+                                    <form action="/post/{{ .PostID }}/like" method="POST">
+                                        <button type="submit" class="btn btn-link p-0 text-decoration-none text-light" aria-label="Like post">
+                                            <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
+                                            <span id="post-likes-{{ .PostID }}">{{ .likes }}</span>
+                                        </button>
+                                    </form>
+                                    <form action="/post/{{ .PostID }}/dislike" method="POST">
+                                        <button type="submit" class="btn btn-link p-0 text-decoration-none text-light" aria-label="Dislike post">
+                                            <img src="/assets/down_black.png" alt="Dislike" style="width: 20px; height: 20px;">
+                                            <span id="post-dislikes-{{ .PostID }}">{{ .dislikes }}</span>
+                                        </button>
+                                    </form>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -54,29 +70,37 @@
             </div>
             <div class="replies-container">
                 <div class="replies-header text-decoration-none text-light">
-                    <p class="text-white fw-semibold">{{ if eq .replies 0 }}replies{{ else }}{{ .replies }} replies{{ end }} </p>
+                    <p class="text-white fw-semibold">{{ if eq .replies 0 }}replies{{ else }}{{ .replies }} replies{{ end }}</p>
                 </div>
                 <br>
                 {{ range $index, $reply := .Replies }}
                 <div class="replies-content">
                     <div class="row">
                         <div class="col-auto">
-                            <img src="{{ $reply.ReplyProfilePic }}" class="squad-circle">
+                            <img src="{{ if $reply.ReplyProfilePic }}{{ $reply.ReplyProfilePic }}{{ else }}/assets/default_profile.png{{ end }}" class="squad-circle" alt="Reply profile picture">
                         </div>
                         <div class="col">
                             <div class="replies-content-row1">
-                                <h5 class="mb-0">{{ $reply.ReplyUsername }}</h5>
-                                <small class="text-light">{{ $reply.DaysAgo }} days ago</small>
+                                <h5 class="mb-0">{{ if $reply.ReplyUsername }}{{ $reply.ReplyUsername }}{{ else }}User{{ end }}</h5>
+                                <small class="text-light">{{ if $reply.DaysAgo }}{{ $reply.DaysAgo }} days ago{{ else }}Today{{ end }}</small>
                             </div>
                             <div class="replies-content-row2">
-                                <p>{{ $reply.Content }}</p>
+                                <p>{{ if $reply.Content }}{{ $reply.Content }}{{ else }}No content{{ end }}</p>
                             </div>
                             <div class="replies-content-row3">
                                 <div class="like-container">
-                                    <button class="btn btn-link p-0 like-btn text-decoration-none text-light" onclick="toggleLike('reply', '{{ $reply.ID }}')">
-                                        <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
-                                        <span id="reply-likes-{{ $reply.ID }}">{{ $reply.Likes }}</span>
-                                    </button>
+                                    <form action="/reply/{{ $reply.ID }}/like" method="POST">
+                                        <button type="submit" class="btn btn-link p-0 text-decoration-none text-light" aria-label="Like reply">
+                                            <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
+                                            <span id="reply-likes-{{ $reply.ID }}">{{ $reply.Likes }}</span>
+                                        </button>
+                                    </form>
+                                    <form action="/reply/{{ $reply.ID }}/dislike" method="POST">
+                                        <button type="submit" class="btn btn-link p-0 text-decoration-none text-light" aria-label="Dislike reply">
+                                            <img src="/assets/down_black.png" alt="Dislike" style="width: 20px; height: 20px;">
+                                            <span id="reply-dislikes-{{ $reply.ID }}">{{ $reply.Dislikes }}</span>
+                                        </button>
+                                    </form>
                                 </div>
                             </div>
                         </div>
@@ -88,7 +112,7 @@
                 </div>
                 {{ end }}
             </div>
-            <div class="post-last-row d-flex justify-content-between">
+<div class="post-last-row d-flex justify-content-between">
                  <a href="/" class="text-light text-decoration-none"><img src="/assets/back.png" alt="Return" style="width: 20px; height: 20px;">return</a>
                  <button class="btn btn-link p-0 text-light text-decoration-none" onclick="toggleReplyForm()">
                      <img src="/assets/reply.png" alt="Reply" style="width: 20px; height: 20px;"> reply
@@ -107,7 +131,6 @@
         </div>
     </div>
 
-
     <script>
         // Set background color for category badge
         document.addEventListener('DOMContentLoaded', function() {
@@ -117,40 +140,6 @@
                 categoryBadge.style.backgroundColor = color;
             }
         });
-
-        function toggleLike(type, id) {
-            const url = type === 'post' ? `/post/${id}/like` : `/reply/${id}/like`;
-            
-            fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.error) {
-                    alert(data.error);
-                    return;
-                }
-                
-                // Update the like count display
-                const likeSpan = document.getElementById(`${type}-likes-${id}`);
-                if (likeSpan) {
-                    let currentLikes = parseInt(likeSpan.textContent) || 0;
-                    if (data.liked) {
-                        likeSpan.textContent = currentLikes + 1;  // Increment
-                    } else {
-                        likeSpan.textContent = Math.max(0, currentLikes - 1);  // Decrement
-                    }
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Failed to update like. Please try again.');
-            });
-        }
-
         function toggleReplyForm() {
             const replyForm = document.getElementById('reply-form');
             if (replyForm.style.display === 'none' || replyForm.style.display === '') {

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"log"
 
 	"github.com/gin-gonic/gin"
 )
@@ -21,11 +22,12 @@ type Note struct {
 	IsPublic       bool      `json:"is_public"`      // Indicates if the note is publicly accessible
 	Replies        int       `json:"replies"`        // Number of replies to the note
 	Likes          int       `json:"likes"`          // Number of likes on the note
+	Dislikes	   int		 `json:"dislikes"`       // Number of dislikes on the note
 	UserID         int       `json:"user_id"`        // ID of the user who created the note
 	Username       string    `json:"username"`       // Username of the note's creator
 	ProfilePicture string    `json:"profile_picture"` // URL or path to the creator's profile picture
+	DaysAgo        int		 `json:"days_ago"`
 }
-
 // Reply represents a reply to a note.
 type Reply struct {
 	ID              int       `json:"id"`               // Unique identifier for the reply
@@ -35,6 +37,7 @@ type Reply struct {
 	CreatedAt       time.Time `json:"created_at"`       // Timestamp when the reply was created
 	DaysAgo         int       `json:"days_ago"`         // Days since the reply was posted
 	Likes           int       `json:"likes"`            // Number of likes on the reply
+	Dislikes		int		  `json:"dislikes"`
 	ReplyUsername   string    `json:"reply_username"`   // Username of the reply's author
 	ReplyProfilePic string    `json:"reply_profile_pic"` // URL or path to the reply author's profile picture
 }
@@ -412,81 +415,157 @@ func DeleteNote(db *sql.DB) gin.HandlerFunc {
 // Returns:
 //   - gin.HandlerFunc: Handler for displaying a note page
 func ShowPostPage(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Extract note ID from URL parameter
-		id := c.Param("id")
+    return func(c *gin.Context) {
+        // Extract note ID from URL parameter
+        id := c.Param("id")
+        postIDInt, err := strconv.Atoi(id)
+        if err != nil {
+            log.Printf("Invalid post ID: %v", err)
+            c.HTML(http.StatusBadRequest, "post.html", gin.H{"Error": "Invalid post ID"})
+            return
+        }
 
-		// Fetch note details
-		var note Note
-		query := `SELECT notes.id, notes.title, notes.content, notes.category, notes.created_at, notes.user_id, users.username, users.profile_picture,
+        // Fetch note details
+        var note Note
+        query := `SELECT notes.id, notes.title, notes.content, notes.category, notes.created_at, notes.user_id, users.username, users.profile_picture,
                   COALESCE(like_counts.like_count, 0) as likes,
+                  COALESCE(dislike_counts.dislike_count, 0) as dislikes,
                   COALESCE(reply_counts.reply_count, 0) as replies
                   FROM notes 
                   LEFT JOIN users ON notes.user_id = users.id 
                   LEFT JOIN (SELECT post_id, COUNT(*) as like_count FROM likes GROUP BY post_id) like_counts ON notes.id = like_counts.post_id
+                  LEFT JOIN (SELECT post_id, COUNT(*) as dislike_count FROM dislikes GROUP BY post_id) dislike_counts ON notes.id = dislike_counts.post_id
                   LEFT JOIN (SELECT post_id, COUNT(*) as reply_count FROM replies GROUP BY post_id) reply_counts ON notes.id = reply_counts.post_id
                   WHERE notes.id = ?`
-		err := db.QueryRow(query, id).Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Replies)
-		if err != nil {
-			c.HTML(http.StatusNotFound, "404.html", nil)
-			return
-		}
+        err = db.QueryRow(query, postIDInt).Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Dislikes, &note.Replies)
+        if err == sql.ErrNoRows {
+            log.Printf("Post not found for ID: %d", postIDInt)
+            c.HTML(http.StatusNotFound, "404.html", nil)
+            return
+        }
+        if err != nil {
+            log.Printf("Failed to fetch post: %v", err)
+            c.HTML(http.StatusInternalServerError, "post.html", gin.H{"Error": "Failed to fetch post"})
+            return
+        }
 
-		// Fetch categories for sidebar
-		categories := getCategories(db)
+        // Calculate days since post creation
+        note.DaysAgo = int(time.Since(note.CreatedAt).Hours() / 24)
 
-		// Fetch replies for the note
-		var replies []Reply
-		repliesQuery := `SELECT replies.id, replies.post_id, replies.user_id, replies.content, replies.created_at, users.username, users.profile_picture,
-                         COALESCE(reply_like_counts.like_count, 0) as likes
-                         FROM replies 
-                         LEFT JOIN users ON replies.user_id = users.id 
-                         LEFT JOIN (SELECT reply_id, COUNT(*) as like_count FROM reply_likes GROUP BY reply_id) reply_like_counts ON replies.id = reply_like_counts.reply_id
-                         WHERE replies.post_id = ? 
-                         ORDER BY replies.created_at ASC`
-		replyRows, err := db.Query(repliesQuery, id)
-		if err == nil {
-			defer replyRows.Close()
-			for replyRows.Next() {
-				var reply Reply
-				if err := replyRows.Scan(&reply.ID, &reply.PostID, &reply.ReplyUserID, &reply.Content, &reply.CreatedAt, &reply.ReplyUsername, &reply.ReplyProfilePic, &reply.Likes); err == nil {
-					// Calculate days since reply creation
-					reply.DaysAgo = int(time.Since(reply.CreatedAt).Hours() / 24)
-					replies = append(replies, reply)
-				}
-			}
-		}
+        // Fetch categories for sidebar
+        categories := getCategories(db)
+        if categories == nil {
+            log.Printf("Categories returned nil, using empty slice")
+            categories = []Category{}
+        }
 
-		// Get authenticated user from session
-		user := getUserFromSession(db, c)
+        // Fetch replies for the note
+        var replies []Reply
+        repliesQuery := `SELECT replies.id, replies.post_id, replies.user_id, replies.content, replies.created_at, users.username, users.profile_picture,
+                        COALESCE(reply_like_counts.like_count, 0) as likes,
+                        COALESCE(reply_dislike_counts.dislike_count, 0) as dislikes
+                        FROM replies 
+                        LEFT JOIN users ON replies.user_id = users.id 
+                        LEFT JOIN (SELECT reply_id, COUNT(*) as like_count FROM reply_likes GROUP BY reply_id) reply_like_counts ON replies.id = reply_like_counts.reply_id
+                        LEFT JOIN (SELECT reply_id, COUNT(*) as dislike_count FROM reply_dislikes GROUP BY reply_id) reply_dislike_counts ON replies.id = reply_dislike_counts.reply_id
+                        WHERE replies.post_id = ? 
+                        ORDER BY replies.created_at ASC`
+        replyRows, err := db.Query(repliesQuery, postIDInt)
+        if err != nil {
+            log.Printf("Failed to fetch replies: %v", err)
+            c.HTML(http.StatusInternalServerError, "post.html", gin.H{
+                "Error":          "Failed to fetch replies",
+                "PostID":        note.ID,
+                "PostTitle":     note.Title,
+                "PostContent":   note.Content,
+                "Category":      note.Category,
+                "CreatedAt":     note.CreatedAt,
+                "DaysAgo":       note.DaysAgo,
+                "Categories":    categories,
+                "replies":       note.Replies,
+                "likes":         note.Likes,
+                "dislikes":      note.Dislikes,
+                "Replies":       []Reply{},
+                "user":          nil,
+                "username":      note.Username,
+                "UserID":        note.UserID,
+                "ProfilePicture": note.ProfilePicture,
+                "Notifications":  []Notification{},
+                "NotificationCount": 0,
+            })
+            return
+        }
+        defer replyRows.Close()
 
-		// Fetch notifications for authenticated user
-		var notifications []Notification
-		var notificationCount int
-		if user != nil {
-			notifications = getUserNotifications(db, user.ID)
-			notificationCount = getNotificationCount(db, user.ID)
-		}
+        for replyRows.Next() {
+            var reply Reply
+            if err := replyRows.Scan(&reply.ID, &reply.PostID, &reply.ReplyUserID, &reply.Content, &reply.CreatedAt, &reply.ReplyUsername, &reply.ReplyProfilePic, &reply.Likes, &reply.Dislikes); err != nil {
+                log.Printf("Failed to scan reply: %v", err)
+                c.HTML(http.StatusInternalServerError, "post.html", gin.H{
+                    "Error":          "Failed to scan replies",
+                    "PostID":        note.ID,
+                    "PostTitle":     note.Title,
+                    "PostContent":   note.Content,
+                    "Category":      note.Category,
+                    "CreatedAt":     note.CreatedAt,
+                    "DaysAgo":       note.DaysAgo,
+                    "Categories":    categories,
+                    "replies":       note.Replies,
+                    "likes":         note.Likes,
+                    "dislikes":      note.Dislikes,
+                    "Replies":       []Reply{},
+                    "user":          nil,
+                    "username":      note.Username,
+                    "UserID":        note.UserID,
+                    "ProfilePicture": note.ProfilePicture,
+                    "Notifications":  []Notification{},
+                    "NotificationCount": 0,
+                })
+                return
+            }
+            reply.DaysAgo = int(time.Since(reply.CreatedAt).Hours() / 24)
+            replies = append(replies, reply)
+        }
 
-		// Render the note page
-		c.HTML(http.StatusOK, "post.html", gin.H{
-			"PostID":            note.ID,
-			"PostTitle":         note.Title,
-			"PostContent":       note.Content,
-			"Category":          note.Category,
-			"CreatedAt":         note.CreatedAt,
-			"Categories":        categories,
-			"replies":           note.Replies,
-			"likes":             note.Likes,
-			"Replies":           replies,
-			"user":              user,
-			"username":          note.Username,
-			"UserID":            note.UserID,
-			"ProfilePicture":    note.ProfilePicture,
-			"Notifications":     notifications,
-			"NotificationCount": notificationCount,
-		})
-	}
+        // Get authenticated user from session
+        user := getUserFromSession(db, c)
+
+        // Fetch notifications for authenticated user
+        var notifications []Notification
+        var notificationCount int
+        if user != nil {
+            notifications = getUserNotifications(db, user.ID)
+            notificationCount = getNotificationCount(db, user.ID)
+            if notifications == nil {
+                notifications = []Notification{}
+            }
+        }
+
+        // Check for error query parameter
+        errorMsg := c.Query("error")
+
+        // Render the note page
+        c.HTML(http.StatusOK, "post.html", gin.H{
+            "PostID":            note.ID,
+            "PostTitle":         note.Title,
+            "PostContent":       note.Content,
+            "Category":          note.Category,
+            "CreatedAt":         note.CreatedAt,
+            "DaysAgo":           note.DaysAgo,
+            "Categories":        categories,
+            "replies":           note.Replies,
+            "likes":             note.Likes,
+            "dislikes":          note.Dislikes,
+            "Replies":           replies,
+            "user":              user,
+            "username":          note.Username,
+            "UserID":            note.UserID,
+            "ProfilePicture":    note.ProfilePicture,
+            "Notifications":     notifications,
+            "NotificationCount": notificationCount,
+            "Error":             errorMsg,
+        })
+    }
 }
 
 // PreviewSharedNote displays a public note for preview without requiring authentication.
@@ -519,58 +598,212 @@ func PreviewSharedNote(db *sql.DB) gin.HandlerFunc {
 // Returns:
 //   - gin.HandlerFunc: Handler for toggling likes on a note
 func ToggleLike(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Extract note ID from URL parameter
-		postID := c.Param("id")
+    return func(c *gin.Context) {
+        postID := c.Param("id")
+        postIDInt, err := strconv.Atoi(postID)
+        if err != nil {
+            c.Redirect(http.StatusFound, "/?error=Invalid+post+ID")
+            return
+        }
 
-		// Get authenticated user ID from session
-		sessionToken, err := c.Cookie("session_token")
-		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Please login to like posts"})
-			return
-		}
+        sessionToken, err := c.Cookie("session_token")
+        if err != nil {
+            c.Redirect(http.StatusFound, "/login?error=Please+login+to+like+posts")
+            return
+        }
 
-		var userID int
-		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
-		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Please login to like posts"})
-			return
-		}
+        var userID int
+        err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
+        if err != nil {
+            c.Redirect(http.StatusFound, "/login?error=Please+login+to+like+posts")
+            return
+        }
 
-		// Check if user has already liked the note
-		var existingID int
-		err = db.QueryRow("SELECT id FROM likes WHERE post_id = ? AND user_id = ?", postID, userID).Scan(&existingID)
-		if err == sql.ErrNoRows {
-			// Add like to the note
-			_, err = db.Exec("INSERT INTO likes (post_id, user_id) VALUES (?, ?)", postID, userID)
-			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to like post"})
-				return
-			}
+        tx, err := db.Begin()
+        if err != nil {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+process+like", postIDInt))
+            return
+        }
+        defer tx.Rollback()
 
-			// Create notification for note owner
-			var postOwnerID int
-			var postTitle string
-			err = db.QueryRow("SELECT user_id, title FROM notes WHERE id = ?", postID).Scan(&postOwnerID, &postTitle)
-			if err == nil && postOwnerID != userID {
-				message := fmt.Sprintf("Your post '%s' received a like", postTitle)
-				postIDInt, _ := strconv.Atoi(postID)
-				createNotification(db, postOwnerID, "post_like", message, postIDInt, nil)
-			}
+        var existingID int
+        var likeExists, dislikeExists bool
+        err = tx.QueryRow("SELECT id FROM likes WHERE post_id = ? AND user_id = ?", postIDInt, userID).Scan(&existingID)
+        if err == nil {
+            likeExists = true
+        } else if err != sql.ErrNoRows {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Database+error+checking+likes", postIDInt))
+            return
+        }
 
-			c.JSON(http.StatusOK, gin.H{"liked": true})
-		} else if err == nil {
-			// Remove like from the note
-			_, err = db.Exec("DELETE FROM likes WHERE post_id = ? AND user_id = ?", postID, userID)
-			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to unlike post"})
-				return
-			}
-			c.JSON(http.StatusOK, gin.H{"liked": false})
-		} else {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
-		}
-	}
+        err = tx.QueryRow("SELECT id FROM dislikes WHERE post_id = ? AND user_id = ?", postIDInt, userID).Scan(&existingID)
+        if err == nil {
+            dislikeExists = true
+        } else if err != sql.ErrNoRows {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Database+error+checking+dislikes", postIDInt))
+            return
+        }
+
+        if !likeExists && !dislikeExists {
+            _, err = tx.Exec("INSERT INTO likes (post_id, user_id) VALUES (?, ?)", postIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+like+post", postIDInt))
+                return
+            }
+
+            var postOwnerID int
+            var postTitle string
+            err = tx.QueryRow("SELECT user_id, title FROM notes WHERE id = ?", postIDInt).Scan(&postOwnerID, &postTitle)
+            if err == sql.ErrNoRows {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Post+not+found", postIDInt))
+                return
+            }
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+fetch+post+details", postIDInt))
+                return
+            }
+            if postOwnerID != userID {
+                message := fmt.Sprintf("Your post '%s' received a like", postTitle)
+                createNotification(tx, postOwnerID, "post_like", message, postIDInt, nil)
+            }
+        } else if likeExists {
+            _, err = tx.Exec("DELETE FROM likes WHERE post_id = ? AND user_id = ?", postIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+remove+like", postIDInt))
+                return
+            }
+        } else if dislikeExists {
+            _, err = tx.Exec("DELETE FROM dislikes WHERE post_id = ? AND user_id = ?", postIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+remove+dislike", postIDInt))
+                return
+            }
+            _, err = tx.Exec("INSERT INTO likes (post_id, user_id) VALUES (?, ?)", postIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+like+post", postIDInt))
+                return
+            }
+        }
+
+        if err := tx.Commit(); err != nil {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+commit+transaction", postIDInt))
+            return
+        }
+
+        c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d", postIDInt))
+    }
+}
+
+// ToggleDisLike handles liking or unliking a note.
+// Parameters:
+//   - db: Database connection
+// Returns:
+//   - gin.HandlerFunc: Handler for toggling likes on a note
+func ToggleDisLike(db *sql.DB) gin.HandlerFunc {
+    return func(c *gin.Context) {
+        // Extract and validate post ID
+        postID := c.Param("id")
+        postIDInt, err := strconv.Atoi(postID)
+        if err != nil {
+            c.Redirect(http.StatusFound, "/?error=Invalid+post+ID")
+            return
+        }
+
+        // Get authenticated user ID from session
+        sessionToken, err := c.Cookie("session_token")
+        if err != nil {
+            c.Redirect(http.StatusFound, "/login?error=Please+login+to+dislike+posts")
+            return
+        }
+
+        var userID int
+        err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
+        if err != nil {
+            c.Redirect(http.StatusFound, "/login?error=Please+login+to+dislike+posts")
+            return
+        }
+
+        // Start transaction
+        tx, err := db.Begin()
+        if err != nil {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+process+dislike", postIDInt))
+            return
+        }
+        defer tx.Rollback()
+
+        // Check for existing like or dislike
+        var existingID int
+        var likeExists, dislikeExists bool
+        err = tx.QueryRow("SELECT id FROM likes WHERE post_id = ? AND user_id = ?", postIDInt, userID).Scan(&existingID)
+        if err == nil {
+            likeExists = true
+        } else if err != sql.ErrNoRows {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Database+error+checking+likes", postIDInt))
+            return
+        }
+
+        err = tx.QueryRow("SELECT id FROM dislikes WHERE post_id = ? AND user_id = ?", postIDInt, userID).Scan(&existingID)
+        if err == nil {
+            dislikeExists = true
+        } else if err != sql.ErrNoRows {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Database+error+checking+dislikes", postIDInt))
+            return
+        }
+
+        if !likeExists && !dislikeExists {
+            // Add dislike
+            _, err = tx.Exec("INSERT INTO dislikes (post_id, user_id) VALUES (?, ?)", postIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+dislike+post", postIDInt))
+                return
+            }
+
+            // Create notification for post owner
+            var postOwnerID int
+            var postTitle string
+            err = tx.QueryRow("SELECT user_id, title FROM notes WHERE id = ?", postIDInt).Scan(&postOwnerID, &postTitle)
+            if err == sql.ErrNoRows {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Post+not+found", postIDInt))
+                return
+            }
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+fetch+post+details", postIDInt))
+                return
+            }
+            if postOwnerID != userID {
+                message := fmt.Sprintf("Your post '%s' received a dislike", postTitle)
+                createNotification(tx, postOwnerID, "post_dislike", message, postIDInt, nil)
+            }
+        } else if dislikeExists {
+            // Remove dislike
+            _, err = tx.Exec("DELETE FROM dislikes WHERE post_id = ? AND user_id = ?", postIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+remove+dislike", postIDInt))
+                return
+            }
+        } else if likeExists {
+            // Remove like and add dislike
+            _, err = tx.Exec("DELETE FROM likes WHERE post_id = ? AND user_id = ?", postIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+remove+like", postIDInt))
+                return
+            }
+            _, err = tx.Exec("INSERT INTO dislikes (post_id, user_id) VALUES (?, ?)", postIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+dislike+post", postIDInt))
+                return
+            }
+        }
+
+        // Commit transaction
+        if err := tx.Commit(); err != nil {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+commit+transaction", postIDInt))
+            return
+        }
+
+        // Redirect back to the post page
+        c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d", postIDInt))
+    }
 }
 
 // CreateReply handles the submission of a new reply to a note.
@@ -632,70 +865,224 @@ func CreateReply(db *sql.DB) gin.HandlerFunc {
 // Returns:
 //   - gin.HandlerFunc: Handler for toggling likes on a reply
 func ToggleReplyLike(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Extract reply ID from URL parameter
-		replyID := c.Param("id")
+    return func(c *gin.Context) {
+        replyID := c.Param("id")
+        replyIDInt, err := strconv.Atoi(replyID)
+        if err != nil {
+            log.Printf("Invalid reply ID: %v", err)
+            c.Redirect(http.StatusFound, "/?error=Invalid+reply+ID")
+            return
+        }
 
-		// Get authenticated user ID from session
-		sessionToken, err := c.Cookie("session_token")
-		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Please login to like replies"})
-			return
-		}
+        sessionToken, err := c.Cookie("session_token")
+        if err != nil {
+            c.Redirect(http.StatusFound, "/login?error=Please+login+to+like+replies")
+            return
+        }
 
-		var userID int
-		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
-		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Please login to like replies"})
-			return
-		}
+        var userID int
+        err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
+        if err != nil {
+            c.Redirect(http.StatusFound, "/login?error=Please+login+to+like+replies")
+            return
+        }
 
-		// Check if user has already liked the reply
-		var existingID int
-		err = db.QueryRow("SELECT id FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID).Scan(&existingID)
-		if err == sql.ErrNoRows {
-			// Add like to the reply
-			_, err = db.Exec("INSERT INTO reply_likes (reply_id, user_id) VALUES (?, ?)", replyID, userID)
-			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to like reply"})
-				return
-			}
+        tx, err := db.Begin()
+        if err != nil {
+            log.Printf("Failed to start transaction: %v", err)
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+process+like", replyIDInt))
+            return
+        }
+        defer tx.Rollback()
 
-			// Create notification for reply owner
-			var replyOwnerID, postID int
-			err = db.QueryRow("SELECT user_id, post_id FROM replies WHERE id = ?", replyID).Scan(&replyOwnerID, &postID)
-			if err == nil && replyOwnerID != userID {
-				message := "Your reply received a like"
-				replyIDInt, _ := strconv.Atoi(replyID)
-				createNotification(db, replyOwnerID, "reply_like", message, postID, &replyIDInt)
-			}
+        var existingID int
+        var likeExists, dislikeExists bool
+        err = tx.QueryRow("SELECT id FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyIDInt, userID).Scan(&existingID)
+        if err == nil {
+            likeExists = true
+        } else if err != sql.ErrNoRows {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Database+error+checking+likes", replyIDInt))
+            return
+        }
 
-			c.JSON(http.StatusOK, gin.H{"liked": true})
-		} else if err == nil {
-			// Remove like from the reply
-			_, err = db.Exec("DELETE FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID)
-			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to unlike reply"})
-				return
-			}
-			c.JSON(http.StatusOK, gin.H{"liked": false})
-		} else {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
-		}
-	}
+        err = tx.QueryRow("SELECT id FROM reply_dislikes WHERE reply_id = ? AND user_id = ?", replyIDInt, userID).Scan(&existingID)
+        if err == nil {
+            dislikeExists = true
+        } else if err != sql.ErrNoRows {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Database+error+checking+dislikes", replyIDInt))
+            return
+        }
+
+        var postID int
+        err = tx.QueryRow("SELECT post_id FROM replies WHERE id = ?", replyIDInt).Scan(&postID)
+        if err == sql.ErrNoRows {
+            c.Redirect(http.StatusFound, "/?error=Reply+not+found")
+            return
+        }
+        if err != nil {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+fetch+reply+details", postID))
+            return
+        }
+
+        if !likeExists && !dislikeExists {
+            _, err = tx.Exec("INSERT INTO reply_likes (reply_id, user_id) VALUES (?, ?)", replyIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+like+reply", postID))
+                return
+            }
+
+            var replyOwnerID int
+            var replyContent string
+            err = tx.QueryRow("SELECT user_id, content FROM replies WHERE id = ?", replyIDInt).Scan(&replyOwnerID, &replyContent)
+            if err == nil && replyOwnerID != userID {
+                message := fmt.Sprintf("Your reply '%s' received a like", replyContent)
+                createNotification(tx, replyOwnerID, "reply_like", message, postID, &replyIDInt)
+            }
+        } else if likeExists {
+            _, err = tx.Exec("DELETE FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+remove+like", postID))
+                return
+            }
+        } else if dislikeExists {
+            _, err = tx.Exec("DELETE FROM reply_dislikes WHERE reply_id = ? AND user_id = ?", replyIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+remove+dislike", postID))
+                return
+            }
+            _, err = tx.Exec("INSERT INTO reply_likes (reply_id, user_id) VALUES (?, ?)", replyIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+like+reply", postID))
+                return
+            }
+        }
+
+        if err := tx.Commit(); err != nil {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+commit+transaction", postID))
+            return
+        }
+
+        c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d", postID))
+    }
+}
+
+func ToggleReplyDisLike(db *sql.DB) gin.HandlerFunc {
+    return func(c *gin.Context) {
+        replyID := c.Param("id")
+        replyIDInt, err := strconv.Atoi(replyID)
+        if err != nil {
+            log.Printf("Invalid reply ID: %v", err)
+            c.Redirect(http.StatusFound, "/?error=Invalid+reply+ID")
+            return
+        }
+
+        sessionToken, err := c.Cookie("session_token")
+        if err != nil {
+            c.Redirect(http.StatusFound, "/login?error=Please+login+to+dislike+replies")
+            return
+        }
+
+        var userID int
+        err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
+        if err != nil {
+            c.Redirect(http.StatusFound, "/login?error=Please+login+to+dislike+replies")
+            return
+        }
+
+        tx, err := db.Begin()
+        if err != nil {
+            log.Printf("Failed to start transaction: %v", err)
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+process+dislike", replyIDInt))
+            return
+        }
+        defer tx.Rollback()
+
+        var existingID int
+        var likeExists, dislikeExists bool
+        err = tx.QueryRow("SELECT id FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyIDInt, userID).Scan(&existingID)
+        if err == nil {
+            likeExists = true
+        } else if err != sql.ErrNoRows {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Database+error+checking+likes", replyIDInt))
+            return
+        }
+
+        err = tx.QueryRow("SELECT id FROM reply_dislikes WHERE reply_id = ? AND user_id = ?", replyIDInt, userID).Scan(&existingID)
+        if err == nil {
+            dislikeExists = true
+        } else if err != sql.ErrNoRows {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Database+error+checking+dislikes", replyIDInt))
+            return
+        }
+
+        var postID int
+        err = tx.QueryRow("SELECT post_id FROM replies WHERE id = ?", replyIDInt).Scan(&postID)
+        if err == sql.ErrNoRows {
+            c.Redirect(http.StatusFound, "/?error=Reply+not+found")
+            return
+        }
+        if err != nil {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+fetch+reply+details", postID))
+            return
+        }
+
+        if !likeExists && !dislikeExists {
+            _, err = tx.Exec("INSERT INTO reply_dislikes (reply_id, user_id) VALUES (?, ?)", replyIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+dislike+reply", postID))
+                return
+            }
+
+            var replyOwnerID int
+            var replyContent string
+            err = tx.QueryRow("SELECT user_id, content FROM replies WHERE id = ?", replyIDInt).Scan(&replyOwnerID, &replyContent)
+            if err == nil && replyOwnerID != userID {
+                message := fmt.Sprintf("Your reply '%s' received a dislike", replyContent)
+                createNotification(tx, replyOwnerID, "reply_dislike", message, postID, &replyIDInt)
+            }
+        } else if dislikeExists {
+            _, err = tx.Exec("DELETE FROM reply_dislikes WHERE reply_id = ? AND user_id = ?", replyIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+remove+dislike", postID))
+                return
+            }
+        } else if likeExists {
+            _, err = tx.Exec("DELETE FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+remove+like", postID))
+                return
+            }
+            _, err = tx.Exec("INSERT INTO reply_dislikes (reply_id, user_id) VALUES (?, ?)", replyIDInt, userID)
+            if err != nil {
+                c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+dislike+reply", postID))
+                return
+            }
+        }
+
+        if err := tx.Commit(); err != nil {
+            c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d?error=Failed+to+commit+transaction", postID))
+            return
+        }
+
+        c.Redirect(http.StatusFound, fmt.Sprintf("/post/%d", postID))
+    }
 }
 
 // createNotification creates a new notification for a user.
 // Parameters:
-//   - db: Database connection
+//   - execer: Database executor (can be *sql.DB or *sql.Tx)
 //   - userID: ID of the user receiving the notification
 //   - notifType: Type of notification (e.g., "post_like", "reply_like")
 //   - message: Notification message content
 //   - postID: ID of the associated note
 //   - replyID: Optional ID of the associated reply
-func createNotification(db *sql.DB, userID int, notifType, message string, postID int, replyID *int) {
-	_, err := db.Exec(`INSERT INTO notifications (user_id, type, message, post_id, reply_id, created_at, is_read) 
-                      VALUES (?, ?, ?, ?, ?, ?, ?)`,
+type execer interface {
+	Exec(query string, args ...interface{}) (sql.Result, error)
+}
+
+func createNotification(ex execer, userID int, notifType, message string, postID int, replyID *int) {
+	_, err := ex.Exec(`INSERT INTO notifications (user_id, type, message, post_id, reply_id, created_at, is_read) 
+					  VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		userID, notifType, message, postID, replyID, time.Now(), false)
 	if err != nil {
 		// Log error but continue execution
