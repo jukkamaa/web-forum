@@ -796,3 +796,141 @@ func getNotificationCount(db *sql.DB, userID int) int {
 	}
 	return count
 }
+
+// ToggleDislike handles disliking or undisliking a note.
+// Parameters:
+//   - db: Database connection
+//
+// Returns:
+//   - gin.HandlerFunc: Handler for toggling dislikes on a note
+func ToggleDislike(db *sql.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Extract note ID from URL parameter
+		postID := c.Param("id")
+
+		// Get authenticated user ID from session
+		sessionToken, err := c.Cookie("session_token")
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Not authenticated"})
+			return
+		}
+
+		var userID int
+		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid session"})
+			return
+		}
+
+		// Check if user has already disliked this note
+		var existingDislikeID int
+		err = db.QueryRow("SELECT id FROM dislikes WHERE post_id = ? AND user_id = ?", postID, userID).Scan(&existingDislikeID)
+
+		if err == sql.ErrNoRows {
+			// User hasn't disliked yet, so add dislike
+			_, err = db.Exec("INSERT INTO dislikes (post_id, user_id) VALUES (?, ?)", postID, userID)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to add dislike"})
+				return
+			}
+
+			// Remove like if it exists
+			_, err = db.Exec("DELETE FROM likes WHERE post_id = ? AND user_id = ?", postID, userID)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove like"})
+				return
+			}
+
+		} else if err == nil {
+			// User has already disliked, so remove dislike
+			_, err = db.Exec("DELETE FROM dislikes WHERE post_id = ? AND user_id = ?", postID, userID)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove dislike"})
+				return
+			}
+		} else {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
+			return
+		}
+
+		// Get updated dislike count
+		var dislikeCount int
+		err = db.QueryRow("SELECT COUNT(*) FROM dislikes WHERE post_id = ?", postID).Scan(&dislikeCount)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get dislike count"})
+			return
+		}
+
+		// Return updated dislike count
+		c.JSON(http.StatusOK, gin.H{"dislikes": dislikeCount})
+	}
+}
+
+// ToggleReplyDislike handles disliking or undisliking a reply.
+// Parameters:
+//   - db: Database connection
+//
+// Returns:
+//   - gin.HandlerFunc: Handler for toggling dislikes on a reply
+func ToggleReplyDislike(db *sql.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Extract reply ID from URL parameter
+		replyID := c.Param("id")
+
+		// Get authenticated user ID from session
+		sessionToken, err := c.Cookie("session_token")
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Not authenticated"})
+			return
+		}
+
+		var userID int
+		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
+		if err != nil {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid session"})
+			return
+		}
+
+		// Check if user has already disliked this reply
+		var existingDislikeID int
+		err = db.QueryRow("SELECT id FROM reply_dislikes WHERE reply_id = ? AND user_id = ?", replyID, userID).Scan(&existingDislikeID)
+
+		if err == sql.ErrNoRows {
+			// User hasn't disliked yet, so add dislike
+			_, err = db.Exec("INSERT INTO reply_dislikes (reply_id, user_id) VALUES (?, ?)", replyID, userID)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to add dislike"})
+				return
+			}
+
+			// Remove like if it exists
+			_, err = db.Exec("DELETE FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove like"})
+				return
+			}
+
+		} else if err == nil {
+			// User has already disliked, so remove dislike
+			_, err = db.Exec("DELETE FROM reply_dislikes WHERE reply_id = ? AND user_id = ?", replyID, userID)
+			if err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove dislike"})
+				return
+			}
+		} else {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
+			return
+		}
+
+		// Get updated dislike count
+		var dislikeCount int
+		err = db.QueryRow("SELECT COUNT(*) FROM reply_dislikes WHERE reply_id = ?", replyID).Scan(&dislikeCount)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get dislike count"})
+			return
+		}
+
+		// Return updated dislike count
+		c.JSON(http.StatusOK, gin.H{"dislikes": dislikeCount})
+	}
+}

@@ -2,8 +2,8 @@ package handlers
 
 import (
 	"database/sql"
-	"net/http"
 	"fmt"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 )
@@ -28,90 +28,148 @@ type Comment struct {
 	Content   string
 }
 
+type FavoriteCategory struct {
+	Name             string
+	Color            string
+	InteractionCount int
+}
+
 // ShowProfilePage displays the profile page of the logged-in user
 
 func ShowProfilePage(db *sql.DB) gin.HandlerFunc {
-    return func(c *gin.Context) {
-        // Get session token
-        sessionToken, err := c.Cookie("session_token")
-        if err != nil {
-            fmt.Println("ShowProfilePage: No session cookie:", err)
-            c.Redirect(http.StatusSeeOther, "/login")
-            return
-        }
+	return func(c *gin.Context) {
+		// Get session token
+		sessionToken, err := c.Cookie("session_token")
+		if err != nil {
+			fmt.Println("ShowProfilePage: No session cookie:", err)
+			c.Redirect(http.StatusSeeOther, "/login")
+			return
+		}
 
-        // Get logged-in user
-        var user User
-        query := `
+		// Get logged-in user
+		var user User
+		query := `
             SELECT users.id, users.username, users.profile_picture, users.bio
             FROM users
             JOIN sessions ON users.id = sessions.user_id
             WHERE sessions.session_token = ?
         `
-        err = db.QueryRow(query, sessionToken).Scan(&user.ID, &user.Username, &user.ProfilePicture, &user.Bio)
-        if err != nil {
-            fmt.Println("ShowProfilePage: User query error:", err)
-            c.Redirect(http.StatusSeeOther, "/login")
-            return
-        }
+		err = db.QueryRow(query, sessionToken).Scan(&user.ID, &user.Username, &user.ProfilePicture, &user.Bio)
+		if err != nil {
+			fmt.Println("ShowProfilePage: User query error:", err)
+			c.Redirect(http.StatusSeeOther, "/login")
+			return
+		}
 
-        // Get categories
-        categories := getCategories(db)
+		// Get favorite categories based on user interactions
+		favoriteCategories := getFavoriteCategories(db, user.ID)
+		fmt.Printf("Profile page - Favorite categories count: %d\n", len(favoriteCategories))
+		for i, cat := range favoriteCategories {
+			fmt.Printf("Favorite Category %d: %s (color: %s, interactions: %d)\n", i, cat.Name, cat.Color, cat.InteractionCount)
+		}
 
-        // Get liked posts
-        var likedPosts []Post
-        rows, err := db.Query(`
+		// Get liked posts
+		var likedPosts []Post
+		rows, err := db.Query(`
             SELECT n.id, n.title
             FROM notes n
             JOIN likes l ON n.id = l.post_id
             WHERE l.user_id = ?
         `, user.ID)
-        if err != nil {
-            fmt.Println("ShowProfilePage: Liked posts query error:", err)
-        } else {
-            defer rows.Close()
-            for rows.Next() {
-                var post Post
-                if err := rows.Scan(&post.ID, &post.Title); err != nil {
-                    fmt.Println("ShowProfilePage: Liked posts scan error:", err)
-                    continue
-                }
-                likedPosts = append(likedPosts, post)
-            }
-        }
+		if err != nil {
+			fmt.Println("ShowProfilePage: Liked posts query error:", err)
+		} else {
+			defer rows.Close()
+			for rows.Next() {
+				var post Post
+				if err := rows.Scan(&post.ID, &post.Title); err != nil {
+					fmt.Println("ShowProfilePage: Liked posts scan error:", err)
+					continue
+				}
+				likedPosts = append(likedPosts, post)
+			}
+		}
 
-        // Get comments (replies)
-        var comments []Comment
-        rows, err = db.Query(`
+		// Get comments (replies)
+		var comments []Comment
+		rows, err = db.Query(`
             SELECT r.post_id, n.title, r.content
             FROM replies r
             JOIN notes n ON r.post_id = n.id
             WHERE r.user_id = ?
         `, user.ID)
-        if err != nil {
-            fmt.Println("ShowProfilePage: Comments query error:", err)
-        } else {
-            defer rows.Close()
-            for rows.Next() {
-                var comment Comment
-                if err := rows.Scan(&comment.PostID, &comment.PostTitle, &comment.Content); err != nil {
-                    fmt.Println("ShowProfilePage: Comments scan error:", err)
-                    continue
-                }
-                comments = append(comments, comment)
-            }
-        }
+		if err != nil {
+			fmt.Println("ShowProfilePage: Comments query error:", err)
+		} else {
+			defer rows.Close()
+			for rows.Next() {
+				var comment Comment
+				if err := rows.Scan(&comment.PostID, &comment.PostTitle, &comment.Content); err != nil {
+					fmt.Println("ShowProfilePage: Comments scan error:", err)
+					continue
+				}
+				comments = append(comments, comment)
+			}
+		}
 
-        // Log results for debugging
-        //fmt.Printf("ShowProfilePage: LikedPosts = %v, Comments = %v\n", len(likedPosts), len(comments))
+		// Log results for debugging
+		//fmt.Printf("ShowProfilePage: LikedPosts = %v, Comments = %v\n", len(likedPosts), len(comments))
 
-        // Render profile page
-        c.HTML(http.StatusOK, "profile.html", gin.H{
-            "user":         &user, // For header.html
-            "profile_user": user,  // For profile.html
-            "Categories":   categories,
-            "LikedPosts":   likedPosts,
-            "Comments":     comments,
-        })
-    }
+		// Render profile page
+		c.HTML(http.StatusOK, "profile.html", gin.H{
+			"user":         &user, // For header.html
+			"profile_user": user,  // For profile.html
+			"Categories":   favoriteCategories,
+			"LikedPosts":   likedPosts,
+			"Comments":     comments,
+		})
+	}
+}
+
+// getFavoriteCategories calculates user's favorite categories based on interactions
+func getFavoriteCategories(db *sql.DB, userID int) []FavoriteCategory {
+	query := `
+        SELECT c.name, c.color, 
+               (
+                   -- Count likes on posts in this category
+                   SELECT COUNT(*) FROM likes l 
+                   JOIN notes n ON l.post_id = n.id 
+                   WHERE l.user_id = ? AND n.category = c.name
+               ) + 
+               (
+                   -- Count dislikes on posts in this category
+                   SELECT COUNT(*) FROM dislikes d 
+                   JOIN notes n ON d.post_id = n.id 
+                   WHERE d.user_id = ? AND n.category = c.name
+               ) + 
+               (
+                   -- Count comments on posts in this category
+                   SELECT COUNT(*) FROM replies r 
+                   JOIN notes n ON r.post_id = n.id 
+                   WHERE r.user_id = ? AND n.category = c.name
+               ) as interaction_count
+        FROM categories c
+        HAVING interaction_count > 0
+        ORDER BY interaction_count DESC, c.name
+        LIMIT 10
+    `
+
+	rows, err := db.Query(query, userID, userID, userID)
+	if err != nil {
+		fmt.Printf("Error fetching favorite categories: %v\n", err)
+		return []FavoriteCategory{}
+	}
+	defer rows.Close()
+
+	var favoriteCategories []FavoriteCategory
+	for rows.Next() {
+		var category FavoriteCategory
+		if err := rows.Scan(&category.Name, &category.Color, &category.InteractionCount); err != nil {
+			fmt.Printf("Error scanning favorite category: %v\n", err)
+			continue
+		}
+		favoriteCategories = append(favoriteCategories, category)
+	}
+
+	return favoriteCategories
 }
