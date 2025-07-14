@@ -2,6 +2,72 @@
 <html lang="en">
 {{ template "head.html" . }}
 
+<style>
+    /* Remove blue text decoration from all links and buttons */
+    a, .btn, .nav-link, .dropdown-item {
+        text-decoration: none !important;
+        color: var(--grey) !important;
+    }
+    
+    a:hover, .btn:hover, .nav-link:hover, .dropdown-item:hover {
+        color: var(--grey2) !important;
+        text-decoration: none !important;
+    }
+    
+    .btn-outline-primary {
+        color: var(--grey) !important;
+        border-color: var(--grey) !important;
+    }
+    
+    .btn-outline-primary:hover {
+        color: var(--grey2) !important;
+        border-color: var(--grey2) !important;
+        background-color: transparent !important;
+    }
+    
+    .btn-outline-secondary {
+        color: var(--grey) !important;
+        border-color: var(--grey) !important;
+    }
+    
+    .btn-outline-secondary:hover {
+        color: var(--grey2) !important;
+        border-color: var(--grey2) !important;
+        background-color: transparent !important;
+    }
+    
+    .nav-tabs .nav-link {
+        color: var(--grey) !important;
+        border-color: transparent !important;
+    }
+    
+    .nav-tabs .nav-link:hover {
+        color: var(--grey2) !important;
+        border-color: var(--grey2) !important;
+    }
+    
+    .nav-tabs .nav-link.active {
+        color: var(--grey2) !important;
+        border-color: var(--grey2) !important;
+        background-color: transparent !important;
+    }
+    
+    .dropdown-item {
+        color: var(--grey) !important;
+    }
+    
+    .dropdown-item:hover {
+        color: var(--grey2) !important;
+        background-color: rgba(66, 66, 66, 0.1) !important;
+    }
+    
+    /* Category badges with proper colors */
+    .category-badge {
+        color: var(--grey) !important;
+        border-color: var(--grey) !important;
+    }
+</style>
+
 <body>
     {{ template "header.html" . }}
     {{ template "sidebar.html" . }}
