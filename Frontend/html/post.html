@@ -19,7 +19,7 @@
                     <p>
                         {{ range .Categories }}
                             {{ if eq .Name $.Category }}
-                                <span class="category-badge" data-color="{{ .Color }}">{{ .Name }}</span>  
+                                <span class="category-badge">{{ .Name }}</span>  
                             {{ end }}
                         {{ end }}
                         {{ if eq .replies 0 }}replies{{ else }}{{ .replies }} replies{{ end }} • {{ .likes }} likes • {{ .CreatedAt.Format "02.01.06 15:04" }}
@@ -42,16 +42,20 @@
                             </div>
                             <div class="post-content-row3">
                                 <div class="like-container">
-                                    <button class="btn btn-link p-0 like-btn text-decoration-none text-light" data-post-id="{{ .PostID }}" onclick="toggleLike('post', '{{ .PostID }}')">
-                                        <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
-                                        <span id="post-likes-{{ .PostID }}">{{ .likes }}</span>
-                                    </button>
+                                    <form method="POST" action="/post/{{ .PostID }}/like" class="d-inline">
+                                        <button type="submit" class="btn btn-link p-0 like-btn text-decoration-none text-light">
+                                            <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
+                                            <span>{{ .likes }}</span>
+                                        </button>
+                                    </form>
                                 </div>
                                 <div class="dislike-container">
-                                    <button class="btn btn-link p-0 like-btn text-decoration-none text-light" data-post-id="{{ .PostID }}" onclick="toggleDislike('post', '{{ .PostID }}')">
-                                        <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px; rotate: 180deg;">
-                                        <span id="post-dislikes-{{ .PostID }}">{{ .dislikes }}</span>
-                                    </button>
+                                    <form method="POST" action="/post/{{ .PostID }}/dislike" class="d-inline">
+                                        <button type="submit" class="btn btn-link p-0 like-btn text-decoration-none text-light">
+                                            <img src="/assets/like2.png" alt="Dislike" style="width: 20px; height: 20px; rotate: 180deg;">
+                                            <span>{{ .dislikes }}</span>
+                                        </button>
+                                    </form>
                                 </div>                            
                             </div>
                         </div>
@@ -79,16 +83,20 @@
                             </div>
                             <div class="replies-content-row3">
                                 <div class="like-container">
-                                    <button class="btn btn-link p-0 like-btn text-decoration-none text-light" onclick="toggleLike('reply', '{{ $reply.ID }}')">
-                                        <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
-                                        <span id="reply-likes-{{ $reply.ID }}">{{ $reply.Likes }}</span>
-                                    </button>
+                                    <form method="POST" action="/reply/{{ $reply.ID }}/like" class="d-inline">
+                                        <button type="submit" class="btn btn-link p-0 like-btn text-decoration-none text-light">
+                                            <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
+                                            <span>{{ $reply.Likes }}</span>
+                                        </button>
+                                    </form>
                                 </div>
                                 <div class="dislike-container">
-                                    <button class="btn btn-link p-0 like-btn text-decoration-none text-light" onclick="toggleDislike('reply', '{{ $reply.ID }}')">
-                                        <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px; rotate: 180deg;">
-                                        <span id="reply-dislikes-{{ $reply.ID }}">{{ $reply.Dislikes }}</span>
-                                    </button>
+                                    <form method="POST" action="/reply/{{ $reply.ID }}/dislike" class="d-inline">
+                                        <button type="submit" class="btn btn-link p-0 like-btn text-decoration-none text-light">
+                                            <img src="/assets/like2.png" alt="Dislike" style="width: 20px; height: 20px; rotate: 180deg;">
+                                            <span>{{ $reply.Dislikes }}</span>
+                                        </button>
+                                    </form>
                                 </div>
                             </div>
                         </div>
@@ -102,101 +110,30 @@
             </div>
             <div class="post-last-row d-flex justify-content-between">
                  <a href="/" class="text-light text-decoration-none"><img src="/assets/back.png" alt="Return" style="width: 20px; height: 20px;">return</a>
-                 <button class="btn btn-link p-0 text-light text-decoration-none" onclick="toggleReplyForm()">
+                 {{ if .ShowReplyForm }}
+                 <a href="/post/{{ .PostID }}" class="text-light text-decoration-none">
+                     <img src="/assets/close.png" alt="Cancel" style="width: 20px; height: 20px;"> cancel
+                 </a>
+                 {{ else }}
+                 <a href="/post/{{ .PostID }}?reply=true" class="text-light text-decoration-none">
                      <img src="/assets/reply.png" alt="Reply" style="width: 20px; height: 20px;"> reply
-                 </button>
+                 </a>
+                 {{ end }}
              </div>
-             <div class="reply-form" id="reply-form" style="display: none;">
+             {{ if .ShowReplyForm }}
+             <div class="reply-form">
                  <h5>Reply</h5>
                  <form action="/post/{{ .PostID }}/reply" method="POST">
-                     <textarea name="reply" id="reply" placeholder="Reply to the post" required></textarea>
+                     <textarea name="reply" placeholder="Reply to the post" required autofocus></textarea>
                      <div class="mt-2">
                          <button type="submit" class="btn btn-dark">Reply</button>
-                         <button type="button" class="btn btn-secondary ms-2" onclick="toggleReplyForm()">Cancel</button>
+                         <a href="/post/{{ .PostID }}" class="btn btn-secondary ms-2">Cancel</a>
                      </div>
                  </form>
              </div>
+             {{ end }}
         </div>
     </div>
 
-
-    <script>
-        // Set background color for category badge
-        document.addEventListener('DOMContentLoaded', function() {
-            const categoryBadge = document.querySelector('.category-badge[data-color]');
-            if (categoryBadge) {
-                const color = categoryBadge.getAttribute('data-color');
-                categoryBadge.style.backgroundColor = color;
-            }
-        });
-
-        function toggleLike(type, id) {
-            const url = type === 'post' ? `/post/${id}/like` : `/reply/${id}/like`;
-            
-            fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.error) {
-                    alert(data.error);
-                    return;
-                }
-                
-                // Update the like count display
-                const likeSpan = document.getElementById(`${type}-likes-${id}`);
-                if (likeSpan) {
-                    let currentLikes = parseInt(likeSpan.textContent) || 0;
-                    if (data.liked) {
-                        likeSpan.textContent = currentLikes + 1;  // Increment
-                    } else {
-                        likeSpan.textContent = Math.max(0, currentLikes - 1);  // Decrement
-                    }
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert('Failed to update like. Please try again.');
-            });
-        }
-
-        function toggleReplyForm() {
-            const replyForm = document.getElementById('reply-form');
-            if (replyForm.style.display === 'none' || replyForm.style.display === '') {
-                replyForm.style.display = 'block';
-                // Focus on the textarea when opening
-                const textarea = document.getElementById('reply');
-                if (textarea) {
-                    textarea.focus();
-                }
-                // Scroll to the reply form smoothly
-                replyForm.scrollIntoView({ behavior: 'smooth' });
-            } else {
-                replyForm.style.display = 'none';
-                // Clear the textarea when closing
-                const textarea = document.getElementById('reply');
-                if (textarea) {
-                    textarea.value = '';
-                }
-            }
-        }
-
-        // Apply category badge colors
-        document.addEventListener('DOMContentLoaded', function() {
-            const categoryBadges = document.querySelectorAll('.category-badge');
-            categoryBadges.forEach(badge => {
-                const color = badge.getAttribute('data-color');
-                if (color && color.trim() !== '') {
-                    badge.style.backgroundColor = color;
-                } else {
-                    // Fallback color if no color is set
-                    badge.style.backgroundColor = '#6c757d';
-                }
-            });
-        });
-    </script>
 </body>
 </html>

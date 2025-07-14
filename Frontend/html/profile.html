@@ -2,73 +2,7 @@
 <html lang="en">
 {{ template "head.html" . }}
 
-<style>
-    /* Remove blue text decoration from all links and buttons */
-    a, .btn, .nav-link, .dropdown-item {
-        text-decoration: none !important;
-        color: var(--grey) !important;
-    }
-    
-    a:hover, .btn:hover, .nav-link:hover, .dropdown-item:hover {
-        color: var(--grey2) !important;
-        text-decoration: none !important;
-    }
-    
-    .btn-outline-primary {
-        color: var(--grey) !important;
-        border-color: var(--grey) !important;
-    }
-    
-    .btn-outline-primary:hover {
-        color: var(--grey2) !important;
-        border-color: var(--grey2) !important;
-        background-color: transparent !important;
-    }
-    
-    .btn-outline-secondary {
-        color: var(--grey) !important;
-        border-color: var(--grey) !important;
-    }
-    
-    .btn-outline-secondary:hover {
-        color: var(--grey2) !important;
-        border-color: var(--grey2) !important;
-        background-color: transparent !important;
-    }
-    
-    .nav-tabs .nav-link {
-        color: var(--grey) !important;
-        border-color: transparent !important;
-    }
-    
-    .nav-tabs .nav-link:hover {
-        color: var(--grey2) !important;
-        border-color: var(--grey2) !important;
-    }
-    
-    .nav-tabs .nav-link.active {
-        color: var(--grey2) !important;
-        border-color: var(--grey2) !important;
-        background-color: transparent !important;
-    }
-    
-    .dropdown-item {
-        color: var(--grey) !important;
-    }
-    
-    .dropdown-item:hover {
-        color: var(--grey2) !important;
-        background-color: rgba(66, 66, 66, 0.1) !important;
-    }
-    
-    /* Category badges with proper colors */
-    .category-badge {
-        color: var(--grey) !important;
-        border-color: var(--grey) !important;
-    }
-</style>
-
-<body>
+<body class="profile-page">
     {{ template "header.html" . }}
     {{ template "sidebar.html" . }}
 
@@ -108,23 +42,18 @@
                                 </button>
                                 <ul class="dropdown-menu" aria-labelledby="shareDropdown">
                                     <li>
-                                        <a class="dropdown-item" href="#" onclick="copyProfileLink(); return false;">
-                                            <i class="bi bi-link-45deg me-2"></i>Copy Profile Link
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" href="#" onclick="shareToTwitter(); return false;">
+                                        <a class="dropdown-item" href="https://twitter.com/intent/tweet?text=Check%20out%20{{ if .profile_user.Username.Valid }}{{ .profile_user.Username.String }}{{ else }}this{{ end }}'s%20profile%20on%20Literary%20Lions!&url={{ .CurrentURL }}" target="_blank">
                                             <i class="bi bi-twitter me-2"></i>Share on Twitter
                                         </a>
                                     </li>
                                     <li>
-                                        <a class="dropdown-item" href="#" onclick="shareToFacebook(); return false;">
+                                        <a class="dropdown-item" href="https://www.facebook.com/sharer/sharer.php?u={{ .CurrentURL }}" target="_blank">
                                             <i class="bi bi-facebook me-2"></i>Share on Facebook
                                         </a>
                                     </li>
                                     <li><hr class="dropdown-divider"></li>
                                     <li>
-                                        <a class="dropdown-item" href="#" onclick="shareViaEmail(); return false;">
+                                        <a class="dropdown-item" href="mailto:?subject=Check%20out%20{{ if .profile_user.Username.Valid }}{{ .profile_user.Username.String }}{{ else }}this{{ end }}'s%20profile%20on%20Literary%20Lions&body=Hi!%0A%0AI%20thought%20you%20might%20be%20interested%20in%20{{ if .profile_user.Username.Valid }}{{ .profile_user.Username.String }}{{ else }}this{{ end }}'s%20profile%20on%20Literary%20Lions:%0A%0A{{ .CurrentURL }}%0A%0ABest%20regards">
                                             <i class="bi bi-envelope me-2"></i>Share via Email
                                         </a>
                                     </li>
@@ -139,21 +68,33 @@
             <div class="row mb-4 p-4 bg-light rounded">
                 <!-- Navigation Tabs -->
                 <div class="col-12 mb-4">
+                    {{ if .ActiveFilter }}
+                    <div class="alert alert-info py-2 px-3 mb-3" role="alert">
+                        <small>
+                            <i class="bi bi-funnel me-1"></i>
+                            Filtering by: <strong>{{ .ActiveFilter }}</strong>
+                            <a href="/profile" class="text-decoration-none ms-2">
+                                <i class="bi bi-x-circle"></i> Clear filter
+                            </a>
+                        </small>
+                    </div>
+                    {{ end }}
+                    
                     <ul class="nav nav-tabs">
                         <li class="nav-item">
-                            <a class="nav-link active" data-tab="overview">Overview</a>
+                            <a class="nav-link {{ if or (eq .ActiveTab "") (eq .ActiveTab "overview") }}active{{ end }}" href="/profile{{ if .ActiveFilter }}?filter={{ .ActiveFilter }}{{ end }}">Overview</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" data-tab="posts">Posts</a>
+                            <a class="nav-link {{ if eq .ActiveTab "posts" }}active{{ end }}" href="/profile?tab=posts{{ if .ActiveFilter }}&filter={{ .ActiveFilter }}{{ end }}">Posts</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" data-tab="comments">Comments</a>
+                            <a class="nav-link {{ if eq .ActiveTab "comments" }}active{{ end }}" href="/profile?tab=comments{{ if .ActiveFilter }}&filter={{ .ActiveFilter }}{{ end }}">Comments</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" data-tab="upvoted">Upvoted</a>
+                            <a class="nav-link {{ if eq .ActiveTab "upvoted" }}active{{ end }}" href="/profile?tab=upvoted{{ if .ActiveFilter }}&filter={{ .ActiveFilter }}{{ end }}">Upvoted</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" data-tab="downvoted">Downvoted</a>
+                            <a class="nav-link {{ if eq .ActiveTab "downvoted" }}active{{ end }}" href="/profile?tab=downvoted{{ if .ActiveFilter }}&filter={{ .ActiveFilter }}{{ end }}">Downvoted</a>
                         </li>
                     </ul>
                 </div>
@@ -164,7 +105,8 @@
                 <!-- Main Content -->
                 <div class="col-md-8">
                     <!-- Overview Tab Content -->
-                    <div class="tab-content" id="overview">
+                    {{ if or (eq .ActiveTab "") (eq .ActiveTab "overview") }}
+                    <div class="tab-content">
                         <!-- About Card -->
                         <div class="card mb-4">
                             <div class="card-header bg-white">
@@ -179,9 +121,11 @@
                             </div>
                         </div>
                     </div>
+                    {{ end }}
 
                     <!-- Posts Tab Content -->
-                    <div class="tab-content" id="posts" style="display: none;">
+                    {{ if eq .ActiveTab "posts" }}
+                    <div class="tab-content">
                         <div class="card mb-4">
                             <div class="card-header bg-white">
                                 <h5 class="card-title mb-0">Posts</h5>
@@ -191,9 +135,11 @@
                             </div>
                         </div>
                     </div>
+                    {{ end }}
 
                     <!-- Comments Tab Content -->
-                    <div class="tab-content" id="comments" style="display: none;">
+                    {{ if eq .ActiveTab "comments" }}
+                    <div class="tab-content">
                         <div class="card mb-4">
                             <div class="card-header bg-white">
                                 <h5 class="card-title mb-0">Recent Comments</h5>
@@ -215,9 +161,11 @@
                             </div>
                         </div>
                     </div>
+                    {{ end }}
 
                     <!-- Upvoted Tab Content -->
-                    <div class="tab-content" id="upvoted" style="display: none;">
+                    {{ if eq .ActiveTab "upvoted" }}
+                    <div class="tab-content">
                         <div class="card mb-4">
                             <div class="card-header bg-white">
                                 <h5 class="card-title mb-0">Upvoted Posts</h5>
@@ -236,9 +184,11 @@
                             </div>
                         </div>
                     </div>
+                    {{ end }}
 
                     <!-- Downvoted Tab Content -->
-                    <div class="tab-content" id="downvoted" style="display: none;">
+                    {{ if eq .ActiveTab "downvoted" }}
+                    <div class="tab-content">
                         <div class="card mb-4">
                             <div class="card-header bg-white">
                                 <h5 class="card-title mb-0">Downvoted Posts</h5>
@@ -248,6 +198,7 @@
                             </div>
                         </div>
                     </div>
+                    {{ end }}
                 </div>
 
                 <!-- Sidebar -->
@@ -282,9 +233,34 @@
                         </div>
                         <div class="card-body">
                             {{ if .Categories }}
-                                {{ range .Categories }}
-                                <span class="badge bg-light text-dark border me-1 mb-1 category-badge" data-color="{{ .Color }}">{{ .Name }}</span>
-                                {{ end }}
+                                <!-- Filter Buttons -->
+                                <div class="mb-3">
+                                    <form method="GET" action="/profile" class="d-inline">
+                                        {{ if ne .ActiveTab "overview" }}
+                                        <input type="hidden" name="tab" value="{{ .ActiveTab }}">
+                                        {{ end }}
+                                        <button type="submit" class="btn btn-sm me-1 mb-1 profile-filter-btn {{ if eq .ActiveFilter "" }}active-filter{{ end }}">
+                                            All
+                                        </button>
+                                    </form>
+                                    {{ range .Categories }}
+                                        <form method="GET" action="/profile" class="d-inline">
+                                            {{ if ne $.ActiveTab "overview" }}
+                                            <input type="hidden" name="tab" value="{{ $.ActiveTab }}">
+                                            {{ end }}
+                                            <button type="submit" name="filter" value="{{ .Name }}" class="btn btn-sm me-1 mb-1 profile-filter-btn {{ if eq $.ActiveFilter .Name }}active-filter{{ end }}">
+                                                {{ .Name }}
+                                            </button>
+                                        </form>
+                                    {{ end }}
+                                </div>
+                                
+                                <!-- Category Badges -->
+                                <div class="pt-2 border-top">
+                                    {{ range .Categories }}
+                                    <span class="badge border me-1 mb-1 category-badge" style="background-color: {{ .Color }};">{{ .Name }}</span>
+                                    {{ end }}
+                                </div>
                             {{ else }}
                                 <p class="text-muted mb-0">No favorite categories found.</p>
                             {{ end }}
@@ -296,135 +272,7 @@
             </div>
         </div>
     </div>
+</div>
 
-    <script>
-        // Tab switching functionality
-        document.addEventListener('DOMContentLoaded', function() {
-            const navLinks = document.querySelectorAll('.nav-link');
-            const tabContents = document.querySelectorAll('.tab-content');
-            
-            navLinks.forEach(link => {
-                link.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    
-                    // Remove active class from all links
-                    navLinks.forEach(l => l.classList.remove('active'));
-                    
-                    // Add active class to clicked link
-                    this.classList.add('active');
-                    
-                    // Hide all tab contents
-                    tabContents.forEach(content => {
-                        content.style.display = 'none';
-                    });
-                    
-                    // Show the selected tab content
-                    const targetTab = this.getAttribute('data-tab');
-                    const targetContent = document.getElementById(targetTab);
-                    if (targetContent) {
-                        targetContent.style.display = 'block';
-                    }
-                });
-            });
-
-            // Apply category colors to badges
-            const badges = document.querySelectorAll('.category-badge[data-color]');
-            console.log('Found', badges.length, 'category badges');
-            
-            badges.forEach(function(badge) {
-                const color = badge.getAttribute('data-color');
-                console.log('Processing badge:', badge.textContent, 'color:', color);
-                
-                if (color) {
-                    // Create a lighter background color
-                    badge.style.backgroundColor = color + '33';
-                    badge.style.borderColor = color;
-                    badge.style.color = color;
-                    badge.style.fontWeight = '600';
-                    badge.classList.remove('bg-light', 'text-dark');
-                } else {
-                    console.log('No color found for badge:', badge.textContent);
-                }
-            });
-        });
-
-        // Share Profile Functions
-        function copyProfileLink() {
-            const profileUrl = window.location.href;
-            navigator.clipboard.writeText(profileUrl).then(function() {
-                // Show success message
-                showToast('Profile link copied to clipboard!', 'success');
-            }).catch(function() {
-                // Fallback for older browsers
-                const textArea = document.createElement('textarea');
-                textArea.value = profileUrl;
-                document.body.appendChild(textArea);
-                textArea.select();
-                document.execCommand('copy');
-                document.body.removeChild(textArea);
-                showToast('Profile link copied to clipboard!', 'success');
-            });
-        }
-
-        function shareToTwitter() {
-            const profileUrl = window.location.href;
-            const username = document.querySelector('h2').textContent;
-            const text = `Check out ${username}'s profile on Literary Lions!`;
-            const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(profileUrl)}`;
-            window.open(twitterUrl, '_blank', 'width=600,height=400');
-        }
-
-        function shareToFacebook() {
-            const profileUrl = window.location.href;
-            const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(profileUrl)}`;
-            window.open(facebookUrl, '_blank', 'width=600,height=400');
-        }
-
-        function shareViaEmail() {
-            const profileUrl = window.location.href;
-            const username = document.querySelector('h2').textContent;
-            const subject = `Check out ${username}'s profile on Literary Lions`;
-            const body = `Hi!\n\nI thought you might be interested in ${username}'s profile on Literary Lions:\n\n${profileUrl}\n\nBest regards`;
-            const mailtoUrl = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-            window.location.href = mailtoUrl;
-        }
-
-        function showToast(message, type = 'info') {
-            // Create toast container if it doesn't exist
-            let toastContainer = document.getElementById('toast-container');
-            if (!toastContainer) {
-                toastContainer = document.createElement('div');
-                toastContainer.id = 'toast-container';
-                toastContainer.style.cssText = `
-                    position: fixed;
-                    top: 20px;
-                    right: 20px;
-                    z-index: 9999;
-                `;
-                document.body.appendChild(toastContainer);
-            }
-
-            // Create toast element
-            const toast = document.createElement('div');
-            toast.className = `alert alert-${type} alert-dismissible fade show`;
-            toast.style.cssText = `
-                min-width: 300px;
-                margin-bottom: 10px;
-            `;
-            toast.innerHTML = `
-                ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            `;
-
-            toastContainer.appendChild(toast);
-
-            // Auto-remove toast after 3 seconds
-            setTimeout(() => {
-                if (toast.parentNode) {
-                    toast.parentNode.removeChild(toast);
-                }
-            }, 3000);
-        }
-    </script>
 </body>
 </html>

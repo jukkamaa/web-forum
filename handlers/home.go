@@ -478,6 +478,9 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 		// Get authenticated user from session
 		user := getUserFromSession(db, c)
 
+		// Check if reply form should be shown
+		showReplyForm := c.Query("reply") == "true"
+
 		// Fetch notifications for authenticated user
 		var notifications []Notification
 		var notificationCount int
@@ -485,6 +488,9 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 			notifications = getUserNotifications(db, user.ID)
 			notificationCount = getNotificationCount(db, user.ID)
 		}
+
+		// Calculate days ago for the main post
+		daysAgo := int(time.Since(note.CreatedAt).Hours() / 24)
 
 		// Render the note page
 		c.HTML(http.StatusOK, "post.html", gin.H{
@@ -504,6 +510,8 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 			"ProfilePicture":    note.ProfilePicture,
 			"Notifications":     notifications,
 			"NotificationCount": notificationCount,
+			"ShowReplyForm":     showReplyForm,
+			"days_ago":          daysAgo,
 		})
 	}
 }
@@ -547,14 +555,14 @@ func ToggleLike(db *sql.DB) gin.HandlerFunc {
 		// Get authenticated user ID from session
 		sessionToken, err := c.Cookie("session_token")
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Please login to like posts"})
+			c.Redirect(http.StatusSeeOther, "/login")
 			return
 		}
 
 		var userID int
 		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Please login to like posts"})
+			c.Redirect(http.StatusSeeOther, "/login")
 			return
 		}
 
@@ -579,17 +587,19 @@ func ToggleLike(db *sql.DB) gin.HandlerFunc {
 				createNotification(db, postOwnerID, "post_like", message, postIDInt, nil)
 			}
 
-			c.JSON(http.StatusOK, gin.H{"liked": true})
+			// Redirect back to the post
+			c.Redirect(http.StatusSeeOther, "/post/"+postID)
 		} else if err == nil {
 			// Remove like from the note
 			_, err = db.Exec("DELETE FROM likes WHERE post_id = ? AND user_id = ?", postID, userID)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to unlike post"})
+				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to unlike post"})
 				return
 			}
-			c.JSON(http.StatusOK, gin.H{"liked": false})
+			// Redirect back to the post
+			c.Redirect(http.StatusSeeOther, "/post/"+postID)
 		} else {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
+			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Database error"})
 		}
 	}
 }
@@ -662,25 +672,33 @@ func ToggleReplyLike(db *sql.DB) gin.HandlerFunc {
 		// Get authenticated user ID from session
 		sessionToken, err := c.Cookie("session_token")
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Please login to like replies"})
+			c.Redirect(http.StatusSeeOther, "/login")
 			return
 		}
 
 		var userID int
 		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Please login to like replies"})
+			c.Redirect(http.StatusSeeOther, "/login")
 			return
 		}
 
 		// Check if user has already liked the reply
 		var existingID int
 		err = db.QueryRow("SELECT id FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID).Scan(&existingID)
-		if err == sql.ErrNoRows {
+		// Get post ID for redirection
+		var postIDForRedirect int
+		err = db.QueryRow("SELECT post_id FROM replies WHERE id = ?", replyID).Scan(&postIDForRedirect)
+		if err != nil {
+			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to find post"})
+			return
+		}
+
+		if err = db.QueryRow("SELECT id FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID).Scan(&existingID); err == sql.ErrNoRows {
 			// Add like to the reply
 			_, err = db.Exec("INSERT INTO reply_likes (reply_id, user_id) VALUES (?, ?)", replyID, userID)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to like reply"})
+				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to like reply"})
 				return
 			}
 
@@ -693,17 +711,17 @@ func ToggleReplyLike(db *sql.DB) gin.HandlerFunc {
 				createNotification(db, replyOwnerID, "reply_like", message, postID, &replyIDInt)
 			}
 
-			c.JSON(http.StatusOK, gin.H{"liked": true})
+			c.Redirect(http.StatusSeeOther, fmt.Sprintf("/post/%d", postIDForRedirect))
 		} else if err == nil {
 			// Remove like from the reply
 			_, err = db.Exec("DELETE FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to unlike reply"})
+				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to unlike reply"})
 				return
 			}
-			c.JSON(http.StatusOK, gin.H{"liked": false})
+			c.Redirect(http.StatusSeeOther, fmt.Sprintf("/post/%d", postIDForRedirect))
 		} else {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
+			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Database error"})
 		}
 	}
 }
@@ -811,14 +829,14 @@ func ToggleDislike(db *sql.DB) gin.HandlerFunc {
 		// Get authenticated user ID from session
 		sessionToken, err := c.Cookie("session_token")
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Not authenticated"})
+			c.Redirect(http.StatusSeeOther, "/login")
 			return
 		}
 
 		var userID int
 		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid session"})
+			c.Redirect(http.StatusSeeOther, "/login")
 			return
 		}
 
@@ -830,14 +848,14 @@ func ToggleDislike(db *sql.DB) gin.HandlerFunc {
 			// User hasn't disliked yet, so add dislike
 			_, err = db.Exec("INSERT INTO dislikes (post_id, user_id) VALUES (?, ?)", postID, userID)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to add dislike"})
+				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to add dislike"})
 				return
 			}
 
 			// Remove like if it exists
 			_, err = db.Exec("DELETE FROM likes WHERE post_id = ? AND user_id = ?", postID, userID)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove like"})
+				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to remove like"})
 				return
 			}
 
@@ -845,24 +863,16 @@ func ToggleDislike(db *sql.DB) gin.HandlerFunc {
 			// User has already disliked, so remove dislike
 			_, err = db.Exec("DELETE FROM dislikes WHERE post_id = ? AND user_id = ?", postID, userID)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove dislike"})
+				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to remove dislike"})
 				return
 			}
 		} else {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
+			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Database error"})
 			return
 		}
 
-		// Get updated dislike count
-		var dislikeCount int
-		err = db.QueryRow("SELECT COUNT(*) FROM dislikes WHERE post_id = ?", postID).Scan(&dislikeCount)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get dislike count"})
-			return
-		}
-
-		// Return updated dislike count
-		c.JSON(http.StatusOK, gin.H{"dislikes": dislikeCount})
+		// Redirect back to the post
+		c.Redirect(http.StatusSeeOther, "/post/"+postID)
 	}
 }
 
@@ -880,14 +890,14 @@ func ToggleReplyDislike(db *sql.DB) gin.HandlerFunc {
 		// Get authenticated user ID from session
 		sessionToken, err := c.Cookie("session_token")
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Not authenticated"})
+			c.Redirect(http.StatusSeeOther, "/login")
 			return
 		}
 
 		var userID int
 		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid session"})
+			c.Redirect(http.StatusSeeOther, "/login")
 			return
 		}
 
@@ -899,14 +909,14 @@ func ToggleReplyDislike(db *sql.DB) gin.HandlerFunc {
 			// User hasn't disliked yet, so add dislike
 			_, err = db.Exec("INSERT INTO reply_dislikes (reply_id, user_id) VALUES (?, ?)", replyID, userID)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to add dislike"})
+				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to add dislike"})
 				return
 			}
 
 			// Remove like if it exists
 			_, err = db.Exec("DELETE FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove like"})
+				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to remove like"})
 				return
 			}
 
@@ -914,23 +924,23 @@ func ToggleReplyDislike(db *sql.DB) gin.HandlerFunc {
 			// User has already disliked, so remove dislike
 			_, err = db.Exec("DELETE FROM reply_dislikes WHERE reply_id = ? AND user_id = ?", replyID, userID)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove dislike"})
+				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to remove dislike"})
 				return
 			}
 		} else {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Database error"})
+			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Database error"})
 			return
 		}
 
-		// Get updated dislike count
-		var dislikeCount int
-		err = db.QueryRow("SELECT COUNT(*) FROM reply_dislikes WHERE reply_id = ?", replyID).Scan(&dislikeCount)
+		// Get post ID for redirection
+		var postIDForRedirect int
+		err = db.QueryRow("SELECT post_id FROM replies WHERE id = ?", replyID).Scan(&postIDForRedirect)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get dislike count"})
+			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to find post"})
 			return
 		}
 
-		// Return updated dislike count
-		c.JSON(http.StatusOK, gin.H{"dislikes": dislikeCount})
+		// Redirect back to the post
+		c.Redirect(http.StatusSeeOther, fmt.Sprintf("/post/%d", postIDForRedirect))
 	}
 }

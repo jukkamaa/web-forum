@@ -61,6 +61,13 @@ func ShowProfilePage(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
+		// Get filter and tab parameters from URL
+		activeFilter := c.Query("filter")
+		activeTab := c.Query("tab")
+		if activeTab == "" {
+			activeTab = "overview"
+		}
+
 		// Get favorite categories based on user interactions
 		favoriteCategories := getFavoriteCategories(db, user.ID)
 		fmt.Printf("Profile page - Favorite categories count: %d\n", len(favoriteCategories))
@@ -68,14 +75,30 @@ func ShowProfilePage(db *sql.DB) gin.HandlerFunc {
 			fmt.Printf("Favorite Category %d: %s (color: %s, interactions: %d)\n", i, cat.Name, cat.Color, cat.InteractionCount)
 		}
 
-		// Get liked posts
+		// Get liked posts (filtered by category if specified)
 		var likedPosts []Post
-		rows, err := db.Query(`
-            SELECT n.id, n.title
-            FROM notes n
-            JOIN likes l ON n.id = l.post_id
-            WHERE l.user_id = ?
-        `, user.ID)
+		var likedPostsQuery string
+		var likedPostsArgs []interface{}
+
+		if activeFilter != "" {
+			likedPostsQuery = `
+				SELECT n.id, n.title
+				FROM notes n
+				JOIN likes l ON n.id = l.post_id
+				WHERE l.user_id = ? AND n.category = ?
+			`
+			likedPostsArgs = []interface{}{user.ID, activeFilter}
+		} else {
+			likedPostsQuery = `
+				SELECT n.id, n.title
+				FROM notes n
+				JOIN likes l ON n.id = l.post_id
+				WHERE l.user_id = ?
+			`
+			likedPostsArgs = []interface{}{user.ID}
+		}
+
+		rows, err := db.Query(likedPostsQuery, likedPostsArgs...)
 		if err != nil {
 			fmt.Println("ShowProfilePage: Liked posts query error:", err)
 		} else {
@@ -90,14 +113,30 @@ func ShowProfilePage(db *sql.DB) gin.HandlerFunc {
 			}
 		}
 
-		// Get comments (replies)
+		// Get comments (replies) (filtered by category if specified)
 		var comments []Comment
-		rows, err = db.Query(`
-            SELECT r.post_id, n.title, r.content
-            FROM replies r
-            JOIN notes n ON r.post_id = n.id
-            WHERE r.user_id = ?
-        `, user.ID)
+		var commentsQuery string
+		var commentsArgs []interface{}
+
+		if activeFilter != "" {
+			commentsQuery = `
+				SELECT r.post_id, n.title, r.content
+				FROM replies r
+				JOIN notes n ON r.post_id = n.id
+				WHERE r.user_id = ? AND n.category = ?
+			`
+			commentsArgs = []interface{}{user.ID, activeFilter}
+		} else {
+			commentsQuery = `
+				SELECT r.post_id, n.title, r.content
+				FROM replies r
+				JOIN notes n ON r.post_id = n.id
+				WHERE r.user_id = ?
+			`
+			commentsArgs = []interface{}{user.ID}
+		}
+
+		rows, err = db.Query(commentsQuery, commentsArgs...)
 		if err != nil {
 			fmt.Println("ShowProfilePage: Comments query error:", err)
 		} else {
@@ -122,6 +161,9 @@ func ShowProfilePage(db *sql.DB) gin.HandlerFunc {
 			"Categories":   favoriteCategories,
 			"LikedPosts":   likedPosts,
 			"Comments":     comments,
+			"ActiveFilter": activeFilter,
+			"ActiveTab":    activeTab,
+			"CurrentURL":   fmt.Sprintf("http://localhost:8080%s", c.Request.URL.Path),
 		})
 	}
 }
@@ -149,12 +191,26 @@ func getFavoriteCategories(db *sql.DB, userID int) []FavoriteCategory {
                    WHERE r.user_id = ? AND n.category = c.name
                ) as interaction_count
         FROM categories c
-        HAVING interaction_count > 0
+        WHERE (
+            SELECT COUNT(*) FROM likes l 
+            JOIN notes n ON l.post_id = n.id 
+            WHERE l.user_id = ? AND n.category = c.name
+        ) + 
+        (
+            SELECT COUNT(*) FROM dislikes d 
+            JOIN notes n ON d.post_id = n.id 
+            WHERE d.user_id = ? AND n.category = c.name
+        ) + 
+        (
+            SELECT COUNT(*) FROM replies r 
+            JOIN notes n ON r.post_id = n.id 
+            WHERE r.user_id = ? AND n.category = c.name
+        ) > 0
         ORDER BY interaction_count DESC, c.name
         LIMIT 10
     `
 
-	rows, err := db.Query(query, userID, userID, userID)
+	rows, err := db.Query(query, userID, userID, userID, userID, userID, userID)
 	if err != nil {
 		fmt.Printf("Error fetching favorite categories: %v\n", err)
 		return []FavoriteCategory{}

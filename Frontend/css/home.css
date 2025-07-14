@@ -37,6 +37,8 @@
     --profile-edit-form-input: #3C4B35;
     --profile-edit-form-btn-bg: #FEFAE0;
     --profile-edit-form-btn-text: #3C4B35;
+
+    --profile-main-border: #c4c9b2;
 }
 
 :root {
@@ -501,14 +503,111 @@ html, body {
 /* Category badge styling */
 .category-badge {
     display: inline-block;
-    padding: 2px 8px;
-    border-radius: 4px;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
     color: white;
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     margin-right: 4px;
+}
+
+/* Profile page specific styles */
+/* Profile links and nav styling */
+.profile-page a, .profile-page .nav-link:not(.active) {
+    text-decoration: none;
+    color: var(--grey);
+}
+
+.profile-page a:hover, .profile-page .nav-link:hover {
+    color: var(--grey2);
+    text-decoration: none;
+}
+
+/* Profile specific buttons */
+.profile-page .btn-outline-primary,
+.profile-page .btn-outline-secondary {
+    color: var(--grey);
+    border-color: var(--grey);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.profile-page .btn-outline-primary:hover,
+.profile-page .btn-outline-secondary:hover {
+    color: var(--grey2);
+    border-color: var(--grey2);
+    background-color: transparent;
+    transform: translateY(-1px);
+}
+
+/* Profile navigation tabs styling */
+.profile-page .nav-tabs {
+    border-bottom: 1px solid var(--profile-main-border);
+}
+
+.profile-page .nav-tabs .nav-link {
+    color: var(--grey2);
+    border: 1px solid transparent;
+    border-bottom: none;
+    cursor: pointer;
+    border-radius: 8px 8px 0 0;
+    margin-right: 2px;
+    transition: all 0.2s ease;
+}
+
+.profile-page .nav-tabs .nav-link:hover {
+    color: var(--grey2);
+    border-color: var(--profile-main-border);
+    border-bottom: none;
+    background-color: transparent;
+    transform: translateY(-1px);
+}
+
+.profile-page .nav-tabs .nav-link.active {
+    color: var(--grey);
+    border: 1px solid var(--profile-main-border);
+    border-bottom: 1px solid white;
+    background-color: #d4deb5;
+    transform: none;
+}
+
+/* Profile dropdown styling */
+.profile-page .dropdown-item {
+    color: var(--grey);
+    cursor: pointer;
+}
+
+.profile-page .dropdown-item:hover {
+    color: var(--grey2);
+    background-color: rgba(66, 66, 66, 0.1);
+}
+
+/* Profile category badges - use general category-badge styling */
+
+/* Profile filter buttons */
+.profile-filter-btn {
+    background-color: var(--grey2);
+    color: white;
+    border: 1px solid var(--grey2);
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+    transition: all 0.2s ease;
+}
+
+.profile-filter-btn:hover,
+.profile-filter-btn.active-filter {
+    background-color: var(--grey);
+    border-color: var(--grey);
+    color: white;
+    transform: translateY(-1px);
+}
+
+.profile-filter-btn.active-filter:hover {
+    transform: none;
 }
 
 /* Header Search Styles */
@@ -889,10 +988,11 @@ hr {
 
 .filter-button {
     background-color: transparent !important;
-    color: var(--filter-button-text);
+    color: var(--grey2);
     font-size: var(--filter-button-size);
     border: 1px solid var(--filter-button-border) !important;
     width: 100%; /* Back to full width of its column */
+    cursor: pointer !important;
 }
 
 .filter-button:hover {
