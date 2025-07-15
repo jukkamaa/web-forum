@@ -74,7 +74,7 @@ Go (version 1.24+ recommended)
 **1️⃣ Clone the repository:**
 
 ```
-git clone https://gitea.kood.tech/jukkamaaninka/stations.git
+git clone https://gitea.kood.tech/chavilahwong/literary-lions.git
 cd literary-lions
 ```
 
@@ -91,7 +91,7 @@ cd literary-lions
 1. **Build the docker image using terminal.**
 
 ```
-docker build -t docker build -t lions-forum .
+docker build -t lions-forum .
 ```
 
 2. **Run the container:**
