@@ -544,7 +544,7 @@ html, body {
 
 /* Profile navigation tabs styling */
 .profile-page .nav-tabs {
-    border-bottom: 1px solid var(--profile-main-border);
+    border-bottom: 1px solid transparent;
 }
 
 .profile-page .nav-tabs .nav-link {
