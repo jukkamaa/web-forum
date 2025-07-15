@@ -577,6 +577,13 @@ func ToggleLike(db *sql.DB) gin.HandlerFunc {
 				return
 			}
 
+			// Remove dislike if it exists
+			_, err = db.Exec("DELETE FROM dislikes WHERE post_id = ? AND user_id = ?", postID, userID)
+			if err != nil {
+				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to remove dislike"})
+				return
+			}
+
 			// Create notification for note owner
 			var postOwnerID int
 			var postTitle string
@@ -699,6 +706,13 @@ func ToggleReplyLike(db *sql.DB) gin.HandlerFunc {
 			_, err = db.Exec("INSERT INTO reply_likes (reply_id, user_id) VALUES (?, ?)", replyID, userID)
 			if err != nil {
 				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to like reply"})
+				return
+			}
+
+			// Remove dislike if it exists
+			_, err = db.Exec("DELETE FROM reply_dislikes WHERE reply_id = ? AND user_id = ?", replyID, userID)
+			if err != nil {
+				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to remove dislike"})
 				return
 			}
 
