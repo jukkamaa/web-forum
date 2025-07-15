@@ -1,5 +1,3 @@
-./s_kill.sh && ./start.sh
-
 # 📚 Literary lions forum
 
 ## 📋 Overview
@@ -12,7 +10,7 @@ Forum is streamlined digital space, what will empower Literary Lions to embrace 
 ## ✨ Features
 
 - Users can register and login.
-- Registered/logged in users can create posts and comments.
+- Registered/login users can create posts and comments.
 - Registered users can associate categories with posts.
 - Display posts and comments to all users, even those not registered.
 - Registered users can like/dislike posts and comments.
@@ -23,9 +21,7 @@ Forum is streamlined digital space, what will empower Literary Lions to embrace 
 ## Tech stack
 - Runs on Go programming language.
 - Utilizes SQLite lightweight embedded database to store forum data (users,posts,comments,etc.)
-
-... more to add
-
+- Uses docker to create container image of the application for easy moving.
 
 ---
 
@@ -43,18 +39,18 @@ literary-lions/
 |   ├── html/               # HTML files.
 |
 ├── Handlers/
-|   ├── home.go
-|   ├── login.go
-|   ├── logout.go
-|   ├── profile_edit.go
-|   ├── profile.go
-|   ├── register.go
+|   ├── home.go             # Handles various processes like showing posts, toggling likes etc.
+|   ├── login.go            # Handles login process.
+|   ├── logout.go           # Hadnles logout process.
+|   ├── profile_edit.go     # Handles editing user profile.
+|   ├── profile.go          # Handles showing user profile.
+|   ├── register.go         # Handles new user registeration process.
 |
 ├── go.mod
 ├── go.sum
-├── lions
-├── main.go
-├── notes.db
+├── lions                   # Build application
+├── main.go                 # Programs main file.
+├── notes.db                # Database file
 ├── README.mod              # This file
 ├── s_kill.sh               # Script to stop webserver
 ├── start.sh                # Sricpt to start webserver
