@@ -25,23 +25,23 @@ func ShowLoginPage(c *gin.Context) {
 
 func LoginUser(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		username := c.PostForm("username")
+		email := c.PostForm("email")
 		password := c.PostForm("password")
 
 		var userID int
 		var passwordHash string
 
-		// Lookup user by username
-		err := db.QueryRow(`SELECT id, password_hash FROM users WHERE username = ?`, username).
+		// Lookup user by email
+		err := db.QueryRow(`SELECT id, password_hash FROM users WHERE email = ?`, email).
 			Scan(&userID, &passwordHash)
 		if err != nil {
-			c.HTML(http.StatusUnauthorized, "login.html", LoginPageData{Error: "Invalid username or password"})
+			c.HTML(http.StatusUnauthorized, "login.html", LoginPageData{Error: "Invalid email or password"})
 			return
 		}
 
 		// Check password
 		if err := bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(password)); err != nil {
-			c.HTML(http.StatusUnauthorized, "login.html", LoginPageData{Error: "Invalid username or password"})
+			c.HTML(http.StatusUnauthorized, "login.html", LoginPageData{Error: "Invalid email or password"})
 			return
 		}
 

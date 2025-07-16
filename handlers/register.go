@@ -14,8 +14,17 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// Define a struct to hold data for the register page
+type RegisterPageData struct {
+	Title      string
+	IsLoggedIn bool
+	Username   string
+	Email      string
+	Error      string
+}
+
 func ShowRegisterUserPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "register.html", nil)
+	c.HTML(http.StatusOK, "register.html", RegisterPageData{})
 }
 
 func RegisterUser(db *sql.DB) gin.HandlerFunc {
@@ -25,7 +34,11 @@ func RegisterUser(db *sql.DB) gin.HandlerFunc {
 		password := c.PostForm("password")
 
 		if email == "" || username == "" || password == "" {
-			c.String(http.StatusBadRequest, "All fields are required.")
+			c.HTML(http.StatusBadRequest, "register.html", RegisterPageData{
+				Error:    "All fields are required.",
+				Email:    email,
+				Username: username,
+			})
 			return
 		}
 
@@ -33,18 +46,30 @@ func RegisterUser(db *sql.DB) gin.HandlerFunc {
 		var count int
 		err := db.QueryRow("SELECT COUNT(*) FROM users WHERE email = ? OR username = ?", email, username).Scan(&count)
 		if err != nil {
-			c.String(http.StatusInternalServerError, "Database error.")
+			c.HTML(http.StatusInternalServerError, "register.html", RegisterPageData{
+				Error:    "Database error. Please try again.",
+				Email:    email,
+				Username: username,
+			})
 			return
 		}
 		if count > 0 {
-			c.String(http.StatusConflict, "Email or username already in use.")
+			c.HTML(http.StatusConflict, "register.html", RegisterPageData{
+				Error:    "Email or username already in use.",
+				Email:    email,
+				Username: username,
+			})
 			return
 		}
 
 		// Hash password
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 		if err != nil {
-			c.String(http.StatusInternalServerError, "Could not hash password.")
+			c.HTML(http.StatusInternalServerError, "register.html", RegisterPageData{
+				Error:    "Could not hash password. Please try again.",
+				Email:    email,
+				Username: username,
+			})
 			return
 		}
 
@@ -52,7 +77,11 @@ func RegisterUser(db *sql.DB) gin.HandlerFunc {
 		result, err := db.Exec("INSERT INTO users (email, username, password_hash) VALUES (?, ?, ?)",
 			email, username, hashedPassword)
 		if err != nil {
-			c.String(http.StatusInternalServerError, "Failed to create user.")
+			c.HTML(http.StatusInternalServerError, "register.html", RegisterPageData{
+				Error:    "Failed to create user. Please try again.",
+				Email:    email,
+				Username: username,
+			})
 			return
 		}
 
@@ -65,7 +94,11 @@ func RegisterUser(db *sql.DB) gin.HandlerFunc {
 		_, err = db.Exec("INSERT INTO sessions (user_id, session_token, created_at) VALUES (?, ?, ?)",
 			userID, sessionToken, time.Now())
 		if err != nil {
-			c.String(http.StatusInternalServerError, "Failed to create session.")
+			c.HTML(http.StatusInternalServerError, "register.html", RegisterPageData{
+				Error:    "Failed to create session. Please try again.",
+				Email:    email,
+				Username: username,
+			})
 			return
 		}
 

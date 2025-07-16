@@ -14,10 +14,10 @@
                             <h2 class="mb-3 form-title">Create Account</h2>
                         </div>
                         
-                        <!-- Flash Message -->
-                        {{ if .flash }}
+                        <!-- Error Message -->
+                        {{ if .Error }}
                             <div class="alert alert-danger" role="alert">
-                                {{ .flash }}
+                                {{ .Error }}
                             </div>
                         {{ end }}
 
@@ -30,6 +30,7 @@
                                 <input type="email" 
                                        name="email" 
                                        id="email" 
+                                       value="{{ .Email }}"
                                        class="form-control form-control-lg text-light form-input" 
                                        required>
                             </div>
@@ -40,6 +41,7 @@
                                 <input type="text" 
                                        name="username" 
                                        id="username" 
+                                       value="{{ .Username }}"
                                        class="form-control form-control-lg text-light form-input" 
                                        required>
                             </div>
