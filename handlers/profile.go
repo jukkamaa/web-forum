@@ -12,8 +12,10 @@ type ProfileViewData struct {
 	Username       string
 	ProfilePicture string
 	Bio            string
+	Posts          []Post
 	Categories     []string
 	LikedPosts     []Post
+	DislikedPosts  []Post
 	Comments       []Comment
 }
 
@@ -75,6 +77,29 @@ func ShowProfilePage(db *sql.DB) gin.HandlerFunc {
 			fmt.Printf("Favorite Category %d: %s (color: %s, interactions: %d)\n", i, cat.Name, cat.Color, cat.InteractionCount)
 		}
 
+		userPostsQuery := `
+			SELECT id, title
+			FROM notes
+			WHERE user_id = ?
+			ORDER BY created_at DESC
+`
+
+		var userPosts []Post
+		userRows, err := db.Query(userPostsQuery, user.ID)
+		if err != nil {
+			fmt.Println("ShowProfilePage: User posts query error:", err)
+		} else {
+			defer userRows.Close()
+			for userRows.Next() {
+				var post Post
+				if err := userRows.Scan(&post.ID, &post.Title); err != nil {
+					fmt.Println("ShowProfilePage: User posts scan error:", err)
+					continue
+				}
+				userPosts = append(userPosts, post)
+			}
+		}
+
 		// Get liked posts (filtered by category if specified)
 		var likedPosts []Post
 		var likedPostsQuery string
@@ -110,6 +135,44 @@ func ShowProfilePage(db *sql.DB) gin.HandlerFunc {
 					continue
 				}
 				likedPosts = append(likedPosts, post)
+			}
+		}
+
+		// Get disliked posts (filtered by category if specified)
+		var dislikedPosts []Post
+		var dislikedPostsQuery string
+		var dislikedPostsArgs []interface{}
+
+		if activeFilter != "" {
+			dislikedPostsQuery = `
+		SELECT n.id, n.title
+		FROM notes n
+		JOIN dislikes d ON n.id = d.post_id
+		WHERE d.user_id = ? AND n.category = ?
+	`
+			dislikedPostsArgs = []interface{}{user.ID, activeFilter}
+		} else {
+			dislikedPostsQuery = `
+		SELECT n.id, n.title
+		FROM notes n
+		JOIN dislikes d ON n.id = d.post_id
+		WHERE d.user_id = ?
+	`
+			dislikedPostsArgs = []interface{}{user.ID}
+		}
+
+		rows, err = db.Query(dislikedPostsQuery, dislikedPostsArgs...)
+		if err != nil {
+			fmt.Println("ShowProfilePage: Disliked posts query error:", err)
+		} else {
+			defer rows.Close()
+			for rows.Next() {
+				var post Post
+				if err := rows.Scan(&post.ID, &post.Title); err != nil {
+					fmt.Println("ShowProfilePage: Disliked posts scan error:", err)
+					continue
+				}
+				dislikedPosts = append(dislikedPosts, post)
 			}
 		}
 
@@ -156,14 +219,16 @@ func ShowProfilePage(db *sql.DB) gin.HandlerFunc {
 
 		// Render profile page
 		c.HTML(http.StatusOK, "profile.html", gin.H{
-			"user":         &user, // For header.html
-			"profile_user": user,  // For profile.html
-			"Categories":   favoriteCategories,
-			"LikedPosts":   likedPosts,
-			"Comments":     comments,
-			"ActiveFilter": activeFilter,
-			"ActiveTab":    activeTab,
-			"CurrentURL":   fmt.Sprintf("http://localhost:8080%s", c.Request.URL.Path),
+			"user":          &user, // For header.html
+			"profile_user":  user,  // For profile.html
+			"Categories":    favoriteCategories,
+			"Posts":         userPosts,
+			"LikedPosts":    likedPosts,
+			"DislikedPosts": dislikedPosts,
+			"Comments":      comments,
+			"ActiveFilter":  activeFilter,
+			"ActiveTab":     activeTab,
+			"CurrentURL":    fmt.Sprintf("http://localhost:8080%s", c.Request.URL.Path),
 		})
 	}
 }

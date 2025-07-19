@@ -131,7 +131,16 @@
                                 <h5 class="card-title mb-0">Posts</h5>
                             </div>
                             <div class="card-body">
-                                <p class="text-muted mb-0">No posts yet.</p>
+                                {{ if .Posts }}
+                                    {{ range .Posts }}
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="bi bi-arrow-up text-success me-2"></i>
+                                        <a href="/post/{{ .ID }}" class="text-decoration-none">{{ .Title }}</a>
+                                    </div>
+                                    {{ end }}
+                                {{ else }}
+                                    <p class="text-muted mb-0">No upvoted posts yet.</p>
+                                {{ end }}
                             </div>
                         </div>
                     </div>
@@ -194,7 +203,16 @@
                                 <h5 class="card-title mb-0">Downvoted Posts</h5>
                             </div>
                             <div class="card-body">
-                                <p class="text-muted mb-0">No downvoted posts yet.</p>
+                                {{ if .DislikedPosts }}
+                                    {{ range .DislikedPosts }}
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="bi bi-arrow-up text-success me-2"></i>
+                                        <a href="/post/{{ .ID }}" class="text-decoration-none">{{ .Title }}</a>
+                                    </div>
+                                    {{ end }}
+                                {{ else }}
+                                    <p class="text-muted mb-0">No upvoted posts yet.</p>
+                                {{ end }}
                             </div>
                         </div>
                     </div>
