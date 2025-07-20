@@ -195,6 +195,45 @@ html, body {
     opacity: 0.7;
 }
 
+/* Category square colors from data attributes */
+.category-square[data-color] {
+    background-color: var(--color-value);
+}
+
+/* Handle current category color in dropdown button */
+.category-square[data-category-color] {
+    background-color: var(--category-color-value);
+    border: none;
+}
+
+/* Dynamic category colors - these will be set inline by Go templates */
+.category-square[data-color="#8B4513"] { background-color: #8B4513; }
+.category-square[data-color="#9370DB"] { background-color: #9370DB; }
+.category-square[data-color="#2F4F4F"] { background-color: #2F4F4F; }
+.category-square[data-color="#E91E63"] { background-color: #E91E63; }
+.category-square[data-color="#2196F3"] { background-color: #2196F3; }
+.category-square[data-color="#8B0000"] { background-color: #8B0000; }
+.category-square[data-color="#DAA520"] { background-color: #DAA520; }
+.category-square[data-color="#B8860B"] { background-color: #B8860B; }
+.category-square[data-color="#32CD32"] { background-color: #32CD32; }
+.category-square[data-color="#663399"] { background-color: #663399; }
+.category-square[data-color="#FF5722"] { background-color: #FF5722; }
+.category-square[data-color="#424242"] { background-color: #424242; }
+
+/* Current category colors in dropdown button */
+.category-square[data-category-color="#8B4513"] { background-color: #8B4513; border: none; }
+.category-square[data-category-color="#9370DB"] { background-color: #9370DB; border: none; }
+.category-square[data-category-color="#2F4F4F"] { background-color: #2F4F4F; border: none; }
+.category-square[data-category-color="#E91E63"] { background-color: #E91E63; border: none; }
+.category-square[data-category-color="#2196F3"] { background-color: #2196F3; border: none; }
+.category-square[data-category-color="#8B0000"] { background-color: #8B0000; border: none; }
+.category-square[data-category-color="#DAA520"] { background-color: #DAA520; border: none; }
+.category-square[data-category-color="#B8860B"] { background-color: #B8860B; border: none; }
+.category-square[data-category-color="#32CD32"] { background-color: #32CD32; border: none; }
+.category-square[data-category-color="#663399"] { background-color: #663399; border: none; }
+.category-square[data-category-color="#FF5722"] { background-color: #FF5722; border: none; }
+.category-square[data-category-color="#424242"] { background-color: #424242; border: none; }
+
 /* Bootstrap-Style Utility Classes */
 
 /* Background Colors */
@@ -1192,6 +1231,7 @@ hr {
     justify-content: center;
     cursor: pointer;
     transition: all 0.2s ease;
+    position: relative;
 }
 
 .profile-edit-upload-btn:hover {
@@ -1282,5 +1322,24 @@ hr {
     width: 30px !important;
     height: 30px !important;
     object-fit: contain;
+}
+
+
+
+.profile-edit-preview-btn {
+    background-color: var(--profile-edit-form-btn-bg);
+    color: var(--profile-edit-form-btn-text);
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    transition: opacity 0.2s ease;
+}
+
+.profile-edit-preview-btn:hover {
+    opacity: 0.9;
 }
 

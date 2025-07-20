@@ -31,16 +31,16 @@
                     <div class="row">
                         <div class="col-auto">
                             <img src="{{ .ProfilePicture }}" class="squad-circle">
-                        </div>
+                    </div>
                         <div class="col">
-                            <div class="post-content-row1">
+                        <div class="post-content-row1">
                                 <h5 class="mb-0">{{ if .username }}{{ .username }}{{ else }}User{{ end }}</h5>
                                 <small class="text-light">{{ .days_ago }}</small>
-                            </div>
-                            <div class="post-content-row2">
-                                <p>{{ .PostContent }}</p>
-                            </div>
-                            <div class="post-content-row3">
+                        </div>
+                        <div class="post-content-row2">
+                            <p>{{ .PostContent }}</p>
+                        </div>
+                        <div class="post-content-row3">
                                 <div class="like-container">
                                     <form method="POST" action="/post/{{ .PostID }}/like" class="d-inline">
                                         <button type="submit" class="btn btn-link p-0 like-btn text-decoration-none text-light">
@@ -98,7 +98,7 @@
                                         </button>
                                     </form>
                                 </div>
-                            </div>
+                        </div>
                         </div>
                     </div>
                 </div>
@@ -121,7 +121,7 @@
                  {{ end }}
              </div>
              {{ if .ShowReplyForm }}
-             <div class="reply-form">
+            <div class="reply-form">
                  <h5>Reply</h5>
                  <form action="/post/{{ .PostID }}/reply" method="POST">
                      <textarea name="reply" placeholder="Reply to the post" required autofocus></textarea>
@@ -129,8 +129,8 @@
                          <button type="submit" class="btn btn-dark">Reply</button>
                          <a href="/post/{{ .PostID }}" class="btn btn-secondary ms-2">Cancel</a>
                      </div>
-                 </form>
-             </div>
+                </form>
+            </div>
              {{ end }}
         </div>
     </div>

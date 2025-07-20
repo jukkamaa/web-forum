@@ -351,6 +351,17 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 		// Fetch categories for sidebar
 		categories := getCategories(db)
 
+		// Get current category color if a category is selected
+		var currentCategoryColor string
+		if category != "" && category != "categories" {
+			for _, cat := range categories {
+				if cat.Name == category {
+					currentCategoryColor = cat.Color
+					break
+				}
+			}
+		}
+
 		// Fetch notifications for authenticated user
 		var notifications []Notification
 		var notificationCount int
@@ -361,13 +372,14 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 
 		// Render the homepage with notes and filters
 		c.HTML(http.StatusOK, "home.html", gin.H{
-			"Notes":             notes,
-			"Categories":        categories,
-			"CurrentFilter":     filterType,
-			"CurrentCategory":   category,
-			"user":              user,
-			"Notifications":     notifications,
-			"NotificationCount": notificationCount,
+			"Notes":                notes,
+			"Categories":           categories,
+			"CurrentFilter":        filterType,
+			"CurrentCategory":      category,
+			"CurrentCategoryColor": currentCategoryColor,
+			"user":                 user,
+			"Notifications":        notifications,
+			"NotificationCount":    notificationCount,
 		})
 	}
 }

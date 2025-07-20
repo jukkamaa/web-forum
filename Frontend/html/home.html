@@ -12,20 +12,17 @@
             <div class="d-flex gap-2 mb-4 flex-wrap" id="filter-buttons">
                 <!-- Categories Dropdown -->
                 <div class="dropdown">
-                    <button class="btn dropdown-toggle px-3 py-2 filter-btn" data-bs-toggle="dropdown"
-                        onclick="setActiveFilter(this)" id="categoriesDropdown">
-                        <span id="categorySquare"
-                            class="me-2 d-inline-block category-square category-square-empty"></span>
-                        <span id="categoryText">categories</span>
+                    <button class="btn dropdown-toggle px-3 py-2 filter-btn {{ if .CurrentCategory }}active-filter{{ end }}" data-bs-toggle="dropdown">
+                        <span class="me-2 d-inline-block category-square {{ if .CurrentCategory }}{{ else }}category-square-empty{{ end }}" 
+                              data-category-color="{{ if .CurrentCategory }}{{ .CurrentCategoryColor }}{{ end }}"></span>
+                        <span>{{ if .CurrentCategory }}{{ .CurrentCategory }}{{ else }}categories{{ end }}</span>
                     </button>
                     <ul class="dropdown-menu custom-dropdown">
                         {{ if .Categories }}
                         {{ range .Categories }}
                         <li>
-                            <a class="dropdown-item py-2 custom-dropdown-item" href="#"
-                                onclick="selectCategory('{{ .Name }}', '{{ .Color }}'); return false;">
-                                <span class="me-2 d-inline-block category-square" data-color="{{ .Color }}"></span>{{
-                                .Name }}
+                            <a class="dropdown-item py-2 custom-dropdown-item" href="/?category={{ .Name }}{{ if $.CurrentFilter }}&filter={{ $.CurrentFilter }}{{ end }}">
+                                <span class="me-2 d-inline-block category-square" data-color="{{ .Color }}"></span>{{ .Name }}
                             </a>
                         </li>
                         {{ end }}
@@ -43,8 +40,7 @@
                         </li>
                         {{ end }}
                         <li>
-                            <a class="dropdown-item py-2 custom-dropdown-item reset-item" href="#"
-                                onclick="selectCategory('categories', ''); return false;">
+                            <a class="dropdown-item py-2 custom-dropdown-item reset-item" href="/{{ if .CurrentFilter }}?filter={{ .CurrentFilter }}{{ end }}">
                                 <span class="me-2 bullet">↺</span>Reset
                             </a>
                         </li>
@@ -150,68 +146,6 @@
     </div>
 
 
-    <!-- JavaScript for UI interactions -->
-    <script>
-        function setActiveFilter(clickedButton) {
-            // Remove active class from all filter buttons
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                btn.classList.remove('active-filter');
-            });
-
-            // Add active class to clicked button
-            clickedButton.classList.add('active-filter');
-        }
-
-        function selectCategory(categoryName, categoryColor) {
-            // Redirect to home page with category filter
-            if (categoryName === 'categories') {
-                // Reset - show all posts
-                window.location.href = '/';
-            } else {
-                // Filter by selected category
-                window.location.href = '/?category=' + encodeURIComponent(categoryName);
-            }
-        }
-
-        // Optional: Add some additional front-end enhancements
-        document.addEventListener('DOMContentLoaded', function () {
-            // Set background colors for category squares in dropdown
-            document.querySelectorAll('.category-square[data-color]').forEach(function (square) {
-                var color = square.getAttribute('data-color');
-                square.style.backgroundColor = color;
-            });
-
-            // Update dropdown button based on current category filter
-            var urlParams = new URLSearchParams(window.location.search);
-            var currentCategory = urlParams.get('category');
-
-            if (currentCategory) {
-                var categorySquare = document.getElementById('categorySquare');
-                var categoryText = document.getElementById('categoryText');
-                var categoriesDropdown = document.getElementById('categoriesDropdown');
-
-                // Find the color for this category
-                var categoryElement = document.querySelector('.custom-dropdown-item[onclick*="' + currentCategory + '"]');
-                if (categoryElement) {
-                    var colorSpan = categoryElement.querySelector('.category-square[data-color]');
-                    if (colorSpan) {
-                        var categoryColor = colorSpan.getAttribute('data-color');
-
-                        // Update the dropdown button
-                        categoryText.textContent = currentCategory;
-                        categorySquare.classList.remove('category-square-empty');
-                        categorySquare.style.backgroundColor = categoryColor;
-                        categorySquare.style.border = 'none';
-
-                        // Set as active filter
-                        setActiveFilter(categoriesDropdown);
-                    }
-                }
-            }
-
-            console.log('Home page loaded successfully');
-        });
-    </script>
 </body>
 
 </html>
