@@ -10,15 +10,15 @@ import (
 	"literary-lions/cookiejar"
 	"literary-lions/handlers"
 
-	"github.com/gin-gonic/gin"
 	_ "github.com/mattn/go-sqlite3"
 )
 
 var db *sql.DB
+var templates *template.Template
 
 func initDB() {
 	var err error
-	db, err = sql.Open("sqlite3", "./notes.db") // use only notes.db
+	db, err = sql.Open("sqlite3", "./notes.db")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -74,10 +74,9 @@ func initDB() {
 	}
 
 	// Create sessions table with on delete cascade
-	// this is done so that when a user is deleted their sessions are also deleted so there is no orphaned sessions
 	sessionsTableQuery := `CREATE TABLE IF NOT EXISTS sessions (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		user_id INTEGER NOT NULL,
+		user_id INTEGER NOT NOT NULL,
 		session_token TEXT NOT NULL UNIQUE,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 		FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE 
@@ -264,13 +263,10 @@ func initDB() {
 
 func main() {
 	initDB()
-	router := gin.Default()
+	defer db.Close()
 
-	router.Static("/css", "./Frontend/css")
-	router.Static("/assets", "./Frontend/assets")
-
-	// Add custom template functions
-	router.SetFuncMap(template.FuncMap{
+	// Initialize templates with custom functions
+	tmplFuncMap := template.FuncMap{
 		"substr": func(s string, start, length int) string {
 			if start < 0 || start >= len(s) {
 				return ""
@@ -285,63 +281,58 @@ func main() {
 		"add": func(a, b int) int {
 			return a + b
 		},
+	}
+	var err error
+	templates, err = template.New("").Funcs(tmplFuncMap).ParseGlob("Frontend/html/*")
+	if err != nil {
+		log.Fatal("Failed to load templates:", err)
+	}
+
+	// Create HTTP multiplexer
+	mux := http.NewServeMux()
+
+	// Serve static files
+	mux.Handle("/css/", http.StripPrefix("/css/", http.FileServer(http.Dir("./Frontend/css"))))
+	mux.Handle("/assets/", http.StripPrefix("/assets/", http.FileServer(http.Dir("./Frontend/assets"))))
+
+	// Apply CookieJar middleware to all routes
+	handler := cookiejar.CookieJar(db)(mux)
+
+	// Define routes
+	mux.HandleFunc("/", handlers.ListNotes(db))
+	// User profile routes
+	mux.HandleFunc("/register", handlers.ShowRegisterUserPage)
+	mux.HandleFunc("/login", handlers.ShowLoginPage)
+	mux.HandleFunc("/logout", handlers.LogoutUser(db))
+	mux.HandleFunc("/profile", handlers.ShowProfilePage(db))
+	mux.HandleFunc("/profile/edit", handlers.ShowEditProfilePage(db))
+
+	// Content creation routes
+	mux.HandleFunc("/create", handlers.ShowCreateNotePage(db))
+	mux.HandleFunc("/filter_search", handlers.ShowFilterSearchPage(db))
+	mux.HandleFunc("/search", handlers.SearchPage(db))
+	mux.HandleFunc("/post/", handlers.ShowPostPage(db))
+	mux.HandleFunc("/categories/", func(w http.ResponseWriter, r *http.Request) {
+		categoryName := strings.TrimPrefix(r.URL.Path, "/categories/")
+		http.Redirect(w, r, "/?category="+categoryName, http.StatusFound)
 	})
+	mux.HandleFunc("/share/", handlers.PreviewSharedNote(db))
 
-	router.LoadHTMLGlob("Frontend/html/*")
-	router.Use(cookiejar.CookieJar(db))
-
-	router.GET("/", handlers.ListNotes(db))
-
-	// user profile routes
-	router.GET("/register", handlers.ShowRegisterUserPage)
-	router.POST("/register", handlers.RegisterUser(db))
-	router.GET("/login", handlers.ShowLoginPage)
-	router.POST("/login", handlers.LoginUser(db))
-	router.GET("/logout", handlers.LogoutUser(db))
-	router.GET("/profile", handlers.ShowProfilePage(db))
-	router.GET("/profile/edit", handlers.ShowEditProfilePage(db))
-	router.POST("/profile/edit", handlers.EditProfile(db))
-
-	//content creation routes
-	router.GET("/create", handlers.ShowCreateNotePage(db))
-	router.POST("/create", handlers.CreateNote(db))
-	router.GET("/filter_search", handlers.ShowFilterSearchPage(db))
-	router.GET("/search", handlers.SearchPage(db))
-	router.POST("/search", handlers.SearchPage(db))
-	router.GET("/post/:id", handlers.ShowPostPage(db))
-	router.GET("/categories/:name", func(c *gin.Context) {
-		categoryName := c.Param("name")
-		c.Redirect(http.StatusFound, "/?category="+categoryName)
-	})
-	router.POST("/notes/:id/delete", handlers.DeleteNote(db))
-	router.GET("/share/:id", handlers.PreviewSharedNote(db))
-
-	// likes, dislikes and replies routes
-	router.POST("/post/:id/like", handlers.ToggleLike(db))
-	router.POST("/post/:id/dislike", handlers.ToggleDislike(db))
-	router.POST("/post/:id/reply", handlers.CreateReply(db))
-	router.POST("/reply/:id/like", handlers.ToggleReplyLike(db))
-	router.POST("/reply/:id/dislike", handlers.ToggleReplyDislike(db))
+	// POST routes (handling form submissions)
+	mux.HandleFunc("/register/post", handlers.RegisterUser(db))
+	mux.HandleFunc("/login/post", handlers.LoginUser(db))
+	mux.HandleFunc("/profile/edit/post", handlers.EditProfile(db))
+	mux.HandleFunc("/create/post", handlers.CreateNote(db))
+	mux.HandleFunc("/notes/", handlers.DeleteNote(db))
+	mux.HandleFunc("/post/like/", handlers.ToggleLike(db))
+	mux.HandleFunc("/post/dislike/", handlers.ToggleDislike(db))
+	mux.HandleFunc("/post/reply/", handlers.CreateReply(db))
+	mux.HandleFunc("/reply/like/", handlers.ToggleReplyLike(db))
+	mux.HandleFunc("/reply/dislike/", handlers.ToggleReplyDislike(db))
 
 	port := ":8080"
 	log.Printf("Server is running on http://localhost%s", port)
-
-	if err := router.Run(port); err != nil {
+	if err := http.ListenAndServe(port, handler); err != nil {
 		log.Fatalf("Error starting server: %s", err)
 	}
 }
-
-/**unc ListNotes(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// ... your existing code ...
-
-		// Get user from session (you'll need to implement this)
-		user := getUserFromSession(c) // This function needs to be created
-
-		c.HTML(http.StatusOK, "home.html", gin.H{
-			"Notes": notes,
-			"user":  user, // Pass user to template
-		})
-	}
-}
-**/
