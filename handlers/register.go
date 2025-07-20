@@ -2,19 +2,16 @@ package handlers
 
 import (
 	"database/sql"
+	"literary-lions/cookiejar"
 	"net/http"
 	"strings"
 	"time"
 
-	"literary-lions/cookiejar"
-
 	"github.com/google/uuid"
-
-	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 )
 
-// Define a struct to hold data for the register page
+// RegisterPageData holds data for the register page
 type RegisterPageData struct {
 	Title      string
 	IsLoggedIn bool
@@ -23,22 +20,58 @@ type RegisterPageData struct {
 	Error      string
 }
 
-func ShowRegisterUserPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "register.html", RegisterPageData{})
+// ShowRegisterUserPage renders the registration page
+func ShowRegisterUserPage(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// Get authenticated user from context for dynamic rendering
+	user := getUserFromSession(r)
+	data := RegisterPageData{
+		Title:      "Register",
+		IsLoggedIn: user != nil,
+	}
+	if user != nil && user.Username.Valid {
+		data.Username = user.Username.String
+	}
+
+	tmpl := templates.Lookup("register.html")
+	if err := tmpl.Execute(w, data); err != nil {
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+	}
 }
 
-func RegisterUser(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		email := strings.TrimSpace(c.PostForm("email"))
-		username := strings.TrimSpace(c.PostForm("username"))
-		password := c.PostForm("password")
+// RegisterUser handles user registration and session creation
+func RegisterUser(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, "Bad Request", http.StatusBadRequest)
+			return
+		}
 
+		email := strings.TrimSpace(r.FormValue("email"))
+		username := strings.TrimSpace(r.FormValue("username"))
+		password := r.FormValue("password")
+
+		// Validate input
 		if email == "" || username == "" || password == "" {
-			c.HTML(http.StatusBadRequest, "register.html", RegisterPageData{
-				Error:    "All fields are required.",
-				Email:    email,
-				Username: username,
-			})
+			tmpl := templates.Lookup("register.html")
+			data := RegisterPageData{
+				Title:      "Register",
+				IsLoggedIn: false,
+				Email:      email,
+				Username:   username,
+				Error:      "All fields are required.",
+			}
+			if err := tmpl.Execute(w, data); err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			}
 			return
 		}
 
@@ -46,30 +79,48 @@ func RegisterUser(db *sql.DB) gin.HandlerFunc {
 		var count int
 		err := db.QueryRow("SELECT COUNT(*) FROM users WHERE email = ? OR username = ?", email, username).Scan(&count)
 		if err != nil {
-			c.HTML(http.StatusInternalServerError, "register.html", RegisterPageData{
-				Error:    "Database error. Please try again.",
-				Email:    email,
-				Username: username,
-			})
+			tmpl := templates.Lookup("register.html")
+			data := RegisterPageData{
+				Title:      "Register",
+				IsLoggedIn: false,
+				Email:      email,
+				Username:   username,
+				Error:      "Database error. Please try again.",
+			}
+			if err := tmpl.Execute(w, data); err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			}
 			return
 		}
 		if count > 0 {
-			c.HTML(http.StatusConflict, "register.html", RegisterPageData{
-				Error:    "Email or username already in use.",
-				Email:    email,
-				Username: username,
-			})
+			tmpl := templates.Lookup("register.html")
+			data := RegisterPageData{
+				Title:      "Register",
+				IsLoggedIn: false,
+				Email:      email,
+				Username:   username,
+				Error:      "Email or username already in use.",
+			}
+			if err := tmpl.Execute(w, data); err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			}
 			return
 		}
 
 		// Hash password
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 		if err != nil {
-			c.HTML(http.StatusInternalServerError, "register.html", RegisterPageData{
-				Error:    "Could not hash password. Please try again.",
-				Email:    email,
-				Username: username,
-			})
+			tmpl := templates.Lookup("register.html")
+			data := RegisterPageData{
+				Title:      "Register",
+				IsLoggedIn: false,
+				Email:      email,
+				Username:   username,
+				Error:      "Could not hash password. Please try again.",
+			}
+			if err := tmpl.Execute(w, data); err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			}
 			return
 		}
 
@@ -77,45 +128,51 @@ func RegisterUser(db *sql.DB) gin.HandlerFunc {
 		result, err := db.Exec("INSERT INTO users (email, username, password_hash) VALUES (?, ?, ?)",
 			email, username, hashedPassword)
 		if err != nil {
-			c.HTML(http.StatusInternalServerError, "register.html", RegisterPageData{
-				Error:    "Failed to create user. Please try again.",
-				Email:    email,
-				Username: username,
-			})
+			tmpl := templates.Lookup("register.html")
+			data := RegisterPageData{
+				Title:      "Register",
+				IsLoggedIn: false,
+				Email:      email,
+				Username:   username,
+				Error:      "Failed to create user. Please try again.",
+			}
+			if err := tmpl.Execute(w, data); err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			}
 			return
 		}
 
-		userID, _ := result.LastInsertId()
+		userID, err := result.LastInsertId()
+		if err != nil {
+			renderError(w, "Failed to retrieve user ID")
+			return
+		}
 
 		// Create session token
 		sessionToken := uuid.NewString()
 
-		// Store session in DB
+		// Store session in database
 		_, err = db.Exec("INSERT INTO sessions (user_id, session_token, created_at) VALUES (?, ?, ?)",
 			userID, sessionToken, time.Now())
 		if err != nil {
-			c.HTML(http.StatusInternalServerError, "register.html", RegisterPageData{
-				Error:    "Failed to create session. Please try again.",
-				Email:    email,
-				Username: username,
-			})
+			tmpl := templates.Lookup("register.html")
+			data := RegisterPageData{
+				Title:      "Register",
+				IsLoggedIn: false,
+				Email:      email,
+				Username:   username,
+				Error:      "Failed to create session. Please try again.",
+			}
+			if err := tmpl.Execute(w, data); err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			}
 			return
 		}
 
-		// Set session cookie using your cookiejar
-		cookiejar.SetSessionCookie(c, sessionToken)
+		// Set session cookie
+		cookiejar.SetSessionCookie(w, sessionToken)
 
-		// Redirect to logged-in page
-		c.Redirect(http.StatusFound, "/profile/edit")
+		// Redirect to profile edit page
+		http.Redirect(w, r, "/profile/edit", http.StatusSeeOther)
 	}
 }
-
-// This function is a placeholder for the registration logic.
-// It will handle user registration, including password hashing,
-// session management, and CSRF token generation.
-
-// 1. Collecting user input (username, password, etc.)
-// 2. Validating the input
-// 3. Hashing the password here var	hashedPassword	generating a hash
-// 4. Creating a new user record in the database
-// 5. Generating a session token and CSRF token

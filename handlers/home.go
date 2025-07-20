@@ -1,14 +1,15 @@
 package handlers
 
 import (
+	//"context"
 	"database/sql"
 	"fmt"
+	"html/template"
+	"literary-lions/cookiejar"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/gin-gonic/gin"
 )
 
 // Note represents a single note (post) in the system.
@@ -69,34 +70,31 @@ type Notification struct {
 	LinkURL   string    `json:"link_url"`           // URL to the related content
 }
 
-// getUserFromSession retrieves the authenticated user from the session token stored in a cookie.
+// Global templates variable, initialized in main.go
+var templates *template.Template
+
+// InitTemplates sets the global templates variable
+func InitTemplates(tmpl *template.Template) {
+	templates = tmpl
+}
+
+// getUserFromSession retrieves the authenticated user from the request context.
 // Parameters:
-//   - db: Database connection
-//   - c: Gin context for accessing the session cookie
+//   - r: HTTP request containing the context
 //
 // Returns:
 //   - *User: Pointer to the authenticated user, or nil if not authenticated
-func getUserFromSession(db *sql.DB, c *gin.Context) *User {
-	// Retrieve session token from cookie
-	sessionToken, err := c.Cookie("session_token")
-	if err != nil {
+func getUserFromSession(r *http.Request) *User {
+	user, ok := cookiejar.GetUserFromContext(r)
+	if !ok {
 		return nil
 	}
-
-	// Query user details using session token
-	var user User
-	query := `
-		SELECT users.id, users.username, users.profile_picture, users.bio
-		FROM users
-		JOIN sessions ON users.id = sessions.user_id
-		WHERE sessions.session_token = ?
-	`
-	err = db.QueryRow(query, sessionToken).Scan(&user.ID, &user.Username, &user.ProfilePicture, &user.Bio)
-	if err != nil {
-		return nil
+	return &User{
+		ID:             user.ID,
+		Username:       sql.NullString{String: user.Username, Valid: user.Username != ""},
+		ProfilePicture: sql.NullString{String: user.ProfilePicture, Valid: user.ProfilePicture != ""},
+		Bio:            sql.NullString{String: "", Valid: false}, // Bio not included in cookiejar.User
 	}
-
-	return &user
 }
 
 // ShowCreateNotePage renders the page for creating a new note.
@@ -104,18 +102,27 @@ func getUserFromSession(db *sql.DB, c *gin.Context) *User {
 //   - db: Database connection
 //
 // Returns:
-//   - gin.HandlerFunc: Handler for the create note page
-func ShowCreateNotePage(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
+//   - http.HandlerFunc: Handler for the create note page
+func ShowCreateNotePage(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
 		// Fetch categories for the dropdown
 		categories := getCategories(db)
 		// Get authenticated user from session
-		user := getUserFromSession(db, c)
+		user := getUserFromSession(r)
 		// Render the create note page
-		c.HTML(http.StatusOK, "create_n.html", gin.H{
+		tmpl := templates.Lookup("create_n.html")
+		data := map[string]interface{}{
 			"Categories": categories,
 			"user":       user,
-		})
+		}
+		if err := tmpl.Execute(w, data); err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
 	}
 }
 
@@ -124,18 +131,27 @@ func ShowCreateNotePage(db *sql.DB) gin.HandlerFunc {
 //   - db: Database connection
 //
 // Returns:
-//   - gin.HandlerFunc: Handler for the filter/search page
-func ShowFilterSearchPage(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
+//   - http.HandlerFunc: Handler for the filter/search page
+func ShowFilterSearchPage(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
 		// Fetch categories for the filter dropdown
 		categories := getCategories(db)
 		// Get authenticated user from session
-		user := getUserFromSession(db, c)
+		user := getUserFromSession(r)
 		// Render the filter/search page
-		c.HTML(http.StatusOK, "filter_search.html", gin.H{
+		tmpl := templates.Lookup("filter_search.html")
+		data := map[string]interface{}{
 			"Categories": categories,
 			"user":       user,
-		})
+		}
+		if err := tmpl.Execute(w, data); err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
 	}
 }
 
@@ -144,34 +160,35 @@ func ShowFilterSearchPage(db *sql.DB) gin.HandlerFunc {
 //   - db: Database connection
 //
 // Returns:
-//   - gin.HandlerFunc: Handler for creating a new note
-func CreateNote(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Extract form data
-		title := c.PostForm("title")
-		content := c.PostForm("content")
-		category := c.PostForm("category")
-		isPublic := c.PostForm("is_public") == "on"
-		tags := c.PostForm("tags")
-
-		// Get authenticated user ID from session
-		sessionToken, err := c.Cookie("session_token")
-		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
+//   - http.HandlerFunc: Handler for creating a new note
+func CreateNote(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 			return
 		}
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, "Bad Request", http.StatusBadRequest)
+			return
+		}
+		// Extract form data
+		title := r.FormValue("title")
+		content := r.FormValue("content")
+		category := r.FormValue("category")
+		isPublic := r.FormValue("is_public") == "on"
+		tags := r.FormValue("tags")
 
-		var userID int
-		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
-		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
+		// Get authenticated user ID from context
+		userID, ok := cookiejar.GetUserIDFromContext(r)
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
 
 		// Begin database transaction
 		tx, err := db.Begin()
 		if err != nil {
-			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to start transaction"})
+			renderError(w, "Failed to start transaction")
 			return
 		}
 
@@ -180,7 +197,7 @@ func CreateNote(db *sql.DB) gin.HandlerFunc {
 			title, content, category, isPublic, userID)
 		if err != nil {
 			tx.Rollback()
-			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to create post"})
+			renderError(w, "Failed to create post")
 			return
 		}
 
@@ -188,7 +205,7 @@ func CreateNote(db *sql.DB) gin.HandlerFunc {
 		noteID, err := result.LastInsertId()
 		if err != nil {
 			tx.Rollback()
-			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to get note ID"})
+			renderError(w, "Failed to get note ID")
 			return
 		}
 
@@ -210,19 +227,19 @@ func CreateNote(db *sql.DB) gin.HandlerFunc {
 					tagResult, err := tx.Exec("INSERT INTO tags (name) VALUES (?)", tag)
 					if err != nil {
 						tx.Rollback()
-						c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to create tag"})
+						renderError(w, "Failed to create tag")
 						return
 					}
 					tagID64, err := tagResult.LastInsertId()
 					if err != nil {
 						tx.Rollback()
-						c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to get tag ID"})
+						renderError(w, "Failed to get tag ID")
 						return
 					}
 					tagID = int(tagID64)
 				} else if err != nil {
 					tx.Rollback()
-					c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to check tag"})
+					renderError(w, "Failed to check tag")
 					return
 				}
 
@@ -230,7 +247,7 @@ func CreateNote(db *sql.DB) gin.HandlerFunc {
 				_, err = tx.Exec("INSERT INTO note_tags (note_id, tag_id) VALUES (?, ?)", noteID, tagID)
 				if err != nil {
 					tx.Rollback()
-					c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to associate tag with note"})
+					renderError(w, "Failed to associate tag with note")
 					return
 				}
 			}
@@ -238,12 +255,12 @@ func CreateNote(db *sql.DB) gin.HandlerFunc {
 
 		// Commit transaction
 		if err := tx.Commit(); err != nil {
-			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to commit transaction"})
+			renderError(w, "Failed to commit transaction")
 			return
 		}
 
 		// Redirect to homepage
-		c.Redirect(http.StatusFound, "/")
+		http.Redirect(w, r, "/", http.StatusFound)
 	}
 }
 
@@ -252,53 +269,57 @@ func CreateNote(db *sql.DB) gin.HandlerFunc {
 //   - db: Database connection
 //
 // Returns:
-//   - gin.HandlerFunc: Handler for listing notes
-func ListNotes(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
+//   - http.HandlerFunc: Handler for listing notes
+func ListNotes(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
 		// Get query parameters for filtering
-		filterType := c.DefaultQuery("filter", "latest")
-		category := c.DefaultQuery("category", "")
-		user := getUserFromSession(db, c)
+		query := r.URL.Query()
+		filterType := query.Get("filter")
+		if filterType == "" {
+			filterType = "latest"
+		}
+		category := query.Get("category")
+		user := getUserFromSession(r)
 
 		var notes []Note
 
 		// Handle "liked" filter for authenticated users
-		if filterType == "liked" {
-			if user != nil {
-				query := `SELECT notes.id, notes.title, notes.content, notes.category, notes.is_public, notes.created_at, notes.user_id, users.username, users.profile_picture,
-                          COALESCE(like_counts.like_count, 0) as likes,
-                          COALESCE(dislike_counts.dislike_count, 0) as dislikes,
-                          COALESCE(reply_counts.reply_count, 0) as replies
-                          FROM notes 
-                          LEFT JOIN users ON notes.user_id = users.id 
-                          LEFT JOIN likes ON notes.id = likes.post_id AND likes.user_id = ?
-                          LEFT JOIN (SELECT post_id, COUNT(*) as like_count FROM likes GROUP BY post_id) like_counts ON notes.id = like_counts.post_id
-                          LEFT JOIN (SELECT post_id, COUNT(*) as dislike_count FROM dislikes GROUP BY post_id) dislike_counts ON notes.id = dislike_counts.post_id
-                          LEFT JOIN (SELECT post_id, COUNT(*) as reply_count FROM replies GROUP BY post_id) reply_counts ON notes.id = reply_counts.post_id
-                          WHERE likes.user_id = ?`
-				args := []interface{}{user.ID, user.ID}
-				if category != "" && category != "categories" {
-					query += " AND notes.category = ?"
-					args = append(args, category)
-				}
-				query += " ORDER BY notes.created_at DESC"
-				rows, err := db.Query(query, args...)
-				if err != nil {
-					c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to retrieve liked posts"})
+		if filterType == "liked" && user != nil {
+			query := `SELECT notes.id, notes.title, notes.content, notes.category, notes.is_public, notes.created_at, notes.user_id, users.username, users.profile_picture,
+                      COALESCE(like_counts.like_count, 0) as likes,
+                      COALESCE(dislike_counts.dislike_count, 0) as dislikes,
+                      COALESCE(reply_counts.reply_count, 0) as replies
+                      FROM notes 
+                      LEFT JOIN users ON notes.user_id = users.id 
+                      LEFT JOIN likes ON notes.id = likes.post_id AND likes.user_id = ?
+                      LEFT JOIN (SELECT post_id, COUNT(*) as like_count FROM likes GROUP BY post_id) like_counts ON notes.id = like_counts.post_id
+                      LEFT JOIN (SELECT post_id, COUNT(*) as dislike_count FROM dislikes GROUP BY post_id) dislike_counts ON notes.id = dislike_counts.post_id
+                      LEFT JOIN (SELECT post_id, COUNT(*) as reply_count FROM replies GROUP BY post_id) reply_counts ON notes.id = reply_counts.post_id
+                      WHERE likes.user_id = ?`
+			args := []interface{}{user.ID, user.ID}
+			if category != "" && category != "categories" {
+				query += " AND notes.category = ?"
+				args = append(args, category)
+			}
+			query += " ORDER BY notes.created_at DESC"
+			rows, err := db.Query(query, args...)
+			if err != nil {
+				renderError(w, "Failed to retrieve liked posts")
+				return
+			}
+			defer rows.Close()
+
+			for rows.Next() {
+				var note Note
+				if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.IsPublic, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Dislikes, &note.Replies); err != nil {
+					renderError(w, "Error while scanning liked posts")
 					return
 				}
-				defer rows.Close()
-
-				for rows.Next() {
-					var note Note
-					if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.IsPublic, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Dislikes, &note.Replies); err != nil {
-						c.JSON(http.StatusInternalServerError, gin.H{"error": "Error while scanning liked posts"})
-						return
-					}
-					notes = append(notes, note)
-				}
-			} else {
-				notes = []Note{}
+				notes = append(notes, note)
 			}
 		} else {
 			// Handle other filters (latest, top, all)
@@ -333,7 +354,7 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 
 			rows, err := db.Query(query, args...)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to retrieve posts"})
+				renderError(w, "Failed to retrieve posts")
 				return
 			}
 			defer rows.Close()
@@ -341,7 +362,7 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 			for rows.Next() {
 				var note Note
 				if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.IsPublic, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Dislikes, &note.Replies); err != nil {
-					c.JSON(http.StatusInternalServerError, gin.H{"error": "Error while scanning posts"})
+					renderError(w, "Error while scanning posts")
 					return
 				}
 				notes = append(notes, note)
@@ -371,7 +392,8 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 		}
 
 		// Render the homepage with notes and filters
-		c.HTML(http.StatusOK, "home.html", gin.H{
+		tmpl := templates.Lookup("home.html")
+		data := map[string]interface{}{
 			"Notes":                notes,
 			"Categories":           categories,
 			"CurrentFilter":        filterType,
@@ -380,7 +402,11 @@ func ListNotes(db *sql.DB) gin.HandlerFunc {
 			"user":                 user,
 			"Notifications":        notifications,
 			"NotificationCount":    notificationCount,
-		})
+		}
+		if err := tmpl.Execute(w, data); err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
 	}
 }
 
@@ -413,21 +439,23 @@ func getCategories(db *sql.DB) []Category {
 //   - db: Database connection
 //
 // Returns:
-//   - gin.HandlerFunc: Handler for deleting a note
-func DeleteNote(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Extract note ID from URL parameter
-		id := c.Param("id")
-
+//   - http.HandlerFunc: Handler for deleting a note
+func DeleteNote(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		// Extract note ID from URL path
+		id := strings.TrimPrefix(r.URL.Path, "/notes/")
 		// Delete the note from the database
 		_, err := db.Exec(`DELETE FROM notes WHERE id = ?`, id)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete note"})
+			renderError(w, "Failed to delete note")
 			return
 		}
-
 		// Redirect to homepage
-		c.Redirect(http.StatusFound, "/")
+		http.Redirect(w, r, "/", http.StatusFound)
 	}
 }
 
@@ -436,11 +464,15 @@ func DeleteNote(db *sql.DB) gin.HandlerFunc {
 //   - db: Database connection
 //
 // Returns:
-//   - gin.HandlerFunc: Handler for displaying a note page
-func ShowPostPage(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Extract note ID from URL parameter
-		id := c.Param("id")
+//   - http.HandlerFunc: Handler for displaying a note page
+func ShowPostPage(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		// Extract note ID from URL path
+		id := strings.TrimPrefix(r.URL.Path, "/post/")
 
 		// Fetch note details
 		var note Note
@@ -456,7 +488,10 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
                   WHERE notes.id = ?`
 		err := db.QueryRow(query, id).Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Dislikes, &note.Replies)
 		if err != nil {
-			c.HTML(http.StatusNotFound, "404.html", nil)
+			tmpl := templates.Lookup("404.html")
+			if err := tmpl.Execute(w, nil); err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			}
 			return
 		}
 
@@ -488,10 +523,10 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 		}
 
 		// Get authenticated user from session
-		user := getUserFromSession(db, c)
+		user := getUserFromSession(r)
 
 		// Check if reply form should be shown
-		showReplyForm := c.Query("reply") == "true"
+		showReplyForm := r.URL.Query().Get("reply") == "true"
 
 		// Fetch notifications for authenticated user
 		var notifications []Notification
@@ -505,7 +540,8 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 		daysAgo := int(time.Since(note.CreatedAt).Hours() / 24)
 
 		// Render the note page
-		c.HTML(http.StatusOK, "post.html", gin.H{
+		tmpl := templates.Lookup("post.html")
+		data := map[string]interface{}{
 			"PostID":            note.ID,
 			"PostTitle":         note.Title,
 			"PostContent":       note.Content,
@@ -524,7 +560,11 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 			"NotificationCount": notificationCount,
 			"ShowReplyForm":     showReplyForm,
 			"days_ago":          daysAgo,
-		})
+		}
+		if err := tmpl.Execute(w, data); err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
 	}
 }
 
@@ -533,23 +573,34 @@ func ShowPostPage(db *sql.DB) gin.HandlerFunc {
 //   - db: Database connection
 //
 // Returns:
-//   - gin.HandlerFunc: Handler for previewing a shared note
-func PreviewSharedNote(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Extract note ID from URL parameter
-		id := c.Param("id")
+//   - http.HandlerFunc: Handler for previewing a shared note
+func PreviewSharedNote(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		// Extract note ID from URL path
+		id := strings.TrimPrefix(r.URL.Path, "/share/")
 
 		// Fetch public note details
 		var note Note
 		query := "SELECT id, title, content, category, created_at FROM notes WHERE id = ? AND is_public = 1"
 		err := db.QueryRow(query, id).Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.CreatedAt)
 		if err != nil {
-			c.HTML(http.StatusNotFound, "404.html", nil)
+			tmpl := templates.Lookup("404.html")
+			if err := tmpl.Execute(w, nil); err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			}
 			return
 		}
 
 		// Render the preview page
-		c.HTML(http.StatusOK, "preview.html", note)
+		tmpl := templates.Lookup("preview.html")
+		if err := tmpl.Execute(w, note); err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
 	}
 }
 
@@ -558,41 +609,38 @@ func PreviewSharedNote(db *sql.DB) gin.HandlerFunc {
 //   - db: Database connection
 //
 // Returns:
-//   - gin.HandlerFunc: Handler for toggling likes on a note
-func ToggleLike(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Extract note ID from URL parameter
-		postID := c.Param("id")
-
-		// Get authenticated user ID from session
-		sessionToken, err := c.Cookie("session_token")
-		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
+//   - http.HandlerFunc: Handler for toggling likes on a note
+func ToggleLike(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 			return
 		}
+		// Extract note ID from URL path
+		postID := strings.TrimPrefix(r.URL.Path, "/post/like/")
 
-		var userID int
-		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
-		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
+		// Get authenticated user ID from context
+		userID, ok := cookiejar.GetUserIDFromContext(r)
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
 
 		// Check if user has already liked the note
 		var existingID int
-		err = db.QueryRow("SELECT id FROM likes WHERE post_id = ? AND user_id = ?", postID, userID).Scan(&existingID)
+		err := db.QueryRow("SELECT id FROM likes WHERE post_id = ? AND user_id = ?", postID, userID).Scan(&existingID)
 		if err == sql.ErrNoRows {
 			// Add like to the note
 			_, err = db.Exec("INSERT INTO likes (post_id, user_id) VALUES (?, ?)", postID, userID)
 			if err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to like post"})
+				renderError(w, "Failed to like post")
 				return
 			}
 
 			// Remove dislike if it exists
 			_, err = db.Exec("DELETE FROM dislikes WHERE post_id = ? AND user_id = ?", postID, userID)
 			if err != nil {
-				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to remove dislike"})
+				renderError(w, "Failed to remove dislike")
 				return
 			}
 
@@ -607,18 +655,18 @@ func ToggleLike(db *sql.DB) gin.HandlerFunc {
 			}
 
 			// Redirect back to the post
-			c.Redirect(http.StatusSeeOther, "/post/"+postID)
+			http.Redirect(w, r, "/post/"+postID, http.StatusSeeOther)
 		} else if err == nil {
 			// Remove like from the note
 			_, err = db.Exec("DELETE FROM likes WHERE post_id = ? AND user_id = ?", postID, userID)
 			if err != nil {
-				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to unlike post"})
+				renderError(w, "Failed to unlike post")
 				return
 			}
 			// Redirect back to the post
-			c.Redirect(http.StatusSeeOther, "/post/"+postID)
+			http.Redirect(w, r, "/post/"+postID, http.StatusSeeOther)
 		} else {
-			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Database error"})
+			renderError(w, "Database error")
 		}
 	}
 }
@@ -628,37 +676,38 @@ func ToggleLike(db *sql.DB) gin.HandlerFunc {
 //   - db: Database connection
 //
 // Returns:
-//   - gin.HandlerFunc: Handler for creating a reply
-func CreateReply(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
+//   - http.HandlerFunc: Handler for creating a reply
+func CreateReply(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, "Bad Request", http.StatusBadRequest)
+			return
+		}
 		// Extract note ID and reply content from request
-		postID := c.Param("id")
-		content := c.PostForm("reply")
+		postID := strings.TrimPrefix(r.URL.Path, "/post/reply/")
+		content := r.FormValue("reply")
 
 		// Validate reply content
 		if content == "" {
-			c.Redirect(http.StatusSeeOther, "/post/"+postID)
+			http.Redirect(w, r, "/post/"+postID, http.StatusSeeOther)
 			return
 		}
 
-		// Get authenticated user ID from session
-		sessionToken, err := c.Cookie("session_token")
-		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
-			return
-		}
-
-		var userID int
-		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
-		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
+		// Get authenticated user ID from context
+		userID, ok := cookiejar.GetUserIDFromContext(r)
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
 
 		// Insert reply into database
-		_, err = db.Exec("INSERT INTO replies (post_id, user_id, content) VALUES (?, ?, ?)", postID, userID, content)
+		_, err := db.Exec("INSERT INTO replies (post_id, user_id, content) VALUES (?, ?, ?)", postID, userID, content)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create reply"})
+			renderError(w, "Failed to create reply")
 			return
 		}
 
@@ -673,7 +722,7 @@ func CreateReply(db *sql.DB) gin.HandlerFunc {
 		}
 
 		// Redirect to the note page
-		c.Redirect(http.StatusSeeOther, "/post/"+postID)
+		http.Redirect(w, r, "/post/"+postID, http.StatusSeeOther)
 	}
 }
 
@@ -682,49 +731,46 @@ func CreateReply(db *sql.DB) gin.HandlerFunc {
 //   - db: Database connection
 //
 // Returns:
-//   - gin.HandlerFunc: Handler for toggling likes on a reply
-func ToggleReplyLike(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Extract reply ID from URL parameter
-		replyID := c.Param("id")
+//   - http.HandlerFunc: Handler for toggling likes on a reply
+func ToggleReplyLike(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		// Extract reply ID from URL path
+		replyID := strings.TrimPrefix(r.URL.Path, "/reply/like/")
 
-		// Get authenticated user ID from session
-		sessionToken, err := c.Cookie("session_token")
-		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
+		// Get authenticated user ID from context
+		userID, ok := cookiejar.GetUserIDFromContext(r)
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
 
-		var userID int
-		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
+		// Get post ID for redirection
+		var postIDForRedirect int
+		err := db.QueryRow("SELECT post_id FROM replies WHERE id = ?", replyID).Scan(&postIDForRedirect)
 		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
+			renderError(w, "Failed to find post")
 			return
 		}
 
 		// Check if user has already liked the reply
 		var existingID int
 		err = db.QueryRow("SELECT id FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID).Scan(&existingID)
-		// Get post ID for redirection
-		var postIDForRedirect int
-		err = db.QueryRow("SELECT post_id FROM replies WHERE id = ?", replyID).Scan(&postIDForRedirect)
-		if err != nil {
-			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to find post"})
-			return
-		}
-
-		if err = db.QueryRow("SELECT id FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID).Scan(&existingID); err == sql.ErrNoRows {
+		if err == sql.ErrNoRows {
 			// Add like to the reply
 			_, err = db.Exec("INSERT INTO reply_likes (reply_id, user_id) VALUES (?, ?)", replyID, userID)
 			if err != nil {
-				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to like reply"})
+				renderError(w, "Failed to like reply")
 				return
 			}
 
 			// Remove dislike if it exists
 			_, err = db.Exec("DELETE FROM reply_dislikes WHERE reply_id = ? AND user_id = ?", replyID, userID)
 			if err != nil {
-				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to remove dislike"})
+				renderError(w, "Failed to remove dislike")
 				return
 			}
 
@@ -737,18 +783,138 @@ func ToggleReplyLike(db *sql.DB) gin.HandlerFunc {
 				createNotification(db, replyOwnerID, "reply_like", message, postID, &replyIDInt)
 			}
 
-			c.Redirect(http.StatusSeeOther, fmt.Sprintf("/post/%d", postIDForRedirect))
+			http.Redirect(w, r, fmt.Sprintf("/post/%d", postIDForRedirect), http.StatusSeeOther)
 		} else if err == nil {
 			// Remove like from the reply
 			_, err = db.Exec("DELETE FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID)
 			if err != nil {
-				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to unlike reply"})
+				renderError(w, "Failed to unlike reply")
 				return
 			}
-			c.Redirect(http.StatusSeeOther, fmt.Sprintf("/post/%d", postIDForRedirect))
+			http.Redirect(w, r, fmt.Sprintf("/post/%d", postIDForRedirect), http.StatusSeeOther)
 		} else {
-			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Database error"})
+			renderError(w, "Database error")
 		}
+	}
+}
+
+// ToggleDislike handles disliking or undisliking a note.
+// Parameters:
+//   - db: Database connection
+//
+// Returns:
+//   - http.HandlerFunc: Handler for toggling dislikes on a note
+func ToggleDislike(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		// Extract note ID from URL path
+		postID := strings.TrimPrefix(r.URL.Path, "/post/dislike/")
+
+		// Get authenticated user ID from context
+		userID, ok := cookiejar.GetUserIDFromContext(r)
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+
+		// Check if user has already disliked this note
+		var existingDislikeID int
+		err := db.QueryRow("SELECT id FROM dislikes WHERE post_id = ? AND user_id = ?", postID, userID).Scan(&existingDislikeID)
+		if err == sql.ErrNoRows {
+			// User hasn't disliked yet, so add dislike
+			_, err = db.Exec("INSERT INTO dislikes (post_id, user_id) VALUES (?, ?)", postID, userID)
+			if err != nil {
+				renderError(w, "Failed to add dislike")
+				return
+			}
+
+			// Remove like if it exists
+			_, err = db.Exec("DELETE FROM likes WHERE post_id = ? AND user_id = ?", postID, userID)
+			if err != nil {
+				renderError(w, "Failed to remove like")
+				return
+			}
+		} else if err == nil {
+			// User has already disliked, so remove dislike
+			_, err = db.Exec("DELETE FROM dislikes WHERE post_id = ? AND user_id = ?", postID, userID)
+			if err != nil {
+				renderError(w, "Failed to remove dislike")
+				return
+			}
+		} else {
+			renderError(w, "Database error")
+			return
+		}
+
+		// Redirect back to the post
+		http.Redirect(w, r, "/post/"+postID, http.StatusSeeOther)
+	}
+}
+
+// ToggleReplyDislike handles disliking or undisliking a reply.
+// Parameters:
+//   - db: Database connection
+//
+// Returns:
+//   - http.HandlerFunc: Handler for toggling dislikes on a reply
+func ToggleReplyDislike(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		// Extract reply ID from URL path
+		replyID := strings.TrimPrefix(r.URL.Path, "/reply/dislike/")
+
+		// Get authenticated user ID from context
+		userID, ok := cookiejar.GetUserIDFromContext(r)
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+
+		// Get post ID for redirection
+		var postIDForRedirect int
+		err := db.QueryRow("SELECT post_id FROM replies WHERE id = ?", replyID).Scan(&postIDForRedirect)
+		if err != nil {
+			renderError(w, "Failed to find post")
+			return
+		}
+
+		// Check if user has already disliked this reply
+		var existingDislikeID int
+		err = db.QueryRow("SELECT id FROM reply_dislikes WHERE reply_id = ? AND user_id = ?", replyID, userID).Scan(&existingDislikeID)
+		if err == sql.ErrNoRows {
+			// User hasn't disliked yet, so add dislike
+			_, err = db.Exec("INSERT INTO reply_dislikes (reply_id, user_id) VALUES (?, ?)", replyID, userID)
+			if err != nil {
+				renderError(w, "Failed to add dislike")
+				return
+			}
+
+			// Remove like if it exists
+			_, err = db.Exec("DELETE FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID)
+			if err != nil {
+				renderError(w, "Failed to remove like")
+				return
+			}
+		} else if err == nil {
+			// User has already disliked, so remove dislike
+			_, err = db.Exec("DELETE FROM reply_dislikes WHERE reply_id = ? AND user_id = ?", replyID, userID)
+			if err != nil {
+				renderError(w, "Failed to remove dislike")
+				return
+			}
+		} else {
+			renderError(w, "Database error")
+			return
+		}
+
+		// Redirect back to the post
+		http.Redirect(w, r, fmt.Sprintf("/post/%d", postIDForRedirect), http.StatusSeeOther)
 	}
 }
 
@@ -841,132 +1007,11 @@ func getNotificationCount(db *sql.DB, userID int) int {
 	return count
 }
 
-// ToggleDislike handles disliking or undisliking a note.
-// Parameters:
-//   - db: Database connection
-//
-// Returns:
-//   - gin.HandlerFunc: Handler for toggling dislikes on a note
-func ToggleDislike(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Extract note ID from URL parameter
-		postID := c.Param("id")
-
-		// Get authenticated user ID from session
-		sessionToken, err := c.Cookie("session_token")
-		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
-			return
-		}
-
-		var userID int
-		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
-		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
-			return
-		}
-
-		// Check if user has already disliked this note
-		var existingDislikeID int
-		err = db.QueryRow("SELECT id FROM dislikes WHERE post_id = ? AND user_id = ?", postID, userID).Scan(&existingDislikeID)
-
-		if err == sql.ErrNoRows {
-			// User hasn't disliked yet, so add dislike
-			_, err = db.Exec("INSERT INTO dislikes (post_id, user_id) VALUES (?, ?)", postID, userID)
-			if err != nil {
-				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to add dislike"})
-				return
-			}
-
-			// Remove like if it exists
-			_, err = db.Exec("DELETE FROM likes WHERE post_id = ? AND user_id = ?", postID, userID)
-			if err != nil {
-				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to remove like"})
-				return
-			}
-
-		} else if err == nil {
-			// User has already disliked, so remove dislike
-			_, err = db.Exec("DELETE FROM dislikes WHERE post_id = ? AND user_id = ?", postID, userID)
-			if err != nil {
-				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to remove dislike"})
-				return
-			}
-		} else {
-			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Database error"})
-			return
-		}
-
-		// Redirect back to the post
-		c.Redirect(http.StatusSeeOther, "/post/"+postID)
-	}
-}
-
-// ToggleReplyDislike handles disliking or undisliking a reply.
-// Parameters:
-//   - db: Database connection
-//
-// Returns:
-//   - gin.HandlerFunc: Handler for toggling dislikes on a reply
-func ToggleReplyDislike(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		// Extract reply ID from URL parameter
-		replyID := c.Param("id")
-
-		// Get authenticated user ID from session
-		sessionToken, err := c.Cookie("session_token")
-		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
-			return
-		}
-
-		var userID int
-		err = db.QueryRow("SELECT user_id FROM sessions WHERE session_token = ?", sessionToken).Scan(&userID)
-		if err != nil {
-			c.Redirect(http.StatusSeeOther, "/login")
-			return
-		}
-
-		// Check if user has already disliked this reply
-		var existingDislikeID int
-		err = db.QueryRow("SELECT id FROM reply_dislikes WHERE reply_id = ? AND user_id = ?", replyID, userID).Scan(&existingDislikeID)
-
-		if err == sql.ErrNoRows {
-			// User hasn't disliked yet, so add dislike
-			_, err = db.Exec("INSERT INTO reply_dislikes (reply_id, user_id) VALUES (?, ?)", replyID, userID)
-			if err != nil {
-				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to add dislike"})
-				return
-			}
-
-			// Remove like if it exists
-			_, err = db.Exec("DELETE FROM reply_likes WHERE reply_id = ? AND user_id = ?", replyID, userID)
-			if err != nil {
-				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to remove like"})
-				return
-			}
-
-		} else if err == nil {
-			// User has already disliked, so remove dislike
-			_, err = db.Exec("DELETE FROM reply_dislikes WHERE reply_id = ? AND user_id = ?", replyID, userID)
-			if err != nil {
-				c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to remove dislike"})
-				return
-			}
-		} else {
-			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Database error"})
-			return
-		}
-
-		// Get post ID for redirection
-		var postIDForRedirect int
-		err = db.QueryRow("SELECT post_id FROM replies WHERE id = ?", replyID).Scan(&postIDForRedirect)
-		if err != nil {
-			c.HTML(http.StatusInternalServerError, "error.html", gin.H{"error": "Failed to find post"})
-			return
-		}
-
-		// Redirect back to the post
-		c.Redirect(http.StatusSeeOther, fmt.Sprintf("/post/%d", postIDForRedirect))
+// renderError is a helper function to render an error page
+func renderError(w http.ResponseWriter, message string) {
+	tmpl := templates.Lookup("error.html")
+	data := map[string]interface{}{"error": message}
+	if err := tmpl.Execute(w, data); err != nil {
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 	}
 }

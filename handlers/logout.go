@@ -2,38 +2,33 @@ package handlers
 
 import (
 	"database/sql"
-	"net/http"
-	"fmt"
-
 	"literary-lions/cookiejar"
-
-	"github.com/gin-gonic/gin"
+	"net/http"
 )
 
-func LogoutUser(db *sql.DB) gin.HandlerFunc {
-    return func(c *gin.Context) {
-        // Get the session token from cookie
-        sessionToken, err := c.Cookie(cookiejar.SessionCookieName)
-        if err != nil {
-            fmt.Println("LogoutUser: No session cookie:", err)
-            // No session cookie, just redirect
-            c.Redirect(http.StatusFound, "/login")
-            return
-        }
-        fmt.Println("LogoutUser: Session token:", sessionToken)
+// LogoutUser handles user logout by clearing the session from the database and removing the session cookie
+func LogoutUser(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
 
-        // Remove session from DB
-        _, err = db.Exec("DELETE FROM sessions WHERE session_token = ?", sessionToken)
-        if err != nil {
-            fmt.Println("LogoutUser: Database error:", err)
-            c.String(http.StatusInternalServerError, "Failed to clear session.")
-            return
-        }
+		// Get authenticated user ID from context
+		userID, ok := cookiejar.GetUserIDFromContext(r)
+		if ok {
+			// Remove session from database
+			_, err := db.Exec("DELETE FROM sessions WHERE user_id = ?", userID)
+			if err != nil {
+				renderError(w, "Failed to clear session")
+				return
+			}
+		}
 
-        // Remove the session cookie
-        cookiejar.ClearSessionCookie(c)
+		// Remove the session cookie
+		cookiejar.ClearSessionCookie(w)
 
-        // Redirect to login page
-        c.Redirect(http.StatusFound, "/")
-    }
+		// Redirect to homepage
+		http.Redirect(w, r, "/", http.StatusFound)
+	}
 }

@@ -6,12 +6,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
-// Define a struct to hold data for the login page
+// LoginPageData holds data for the login page
 type LoginPageData struct {
 	Title      string
 	IsLoggedIn bool
@@ -19,14 +18,41 @@ type LoginPageData struct {
 	Error      string
 }
 
-func ShowLoginPage(c *gin.Context) {
-	c.HTML(http.StatusOK, "login.html", nil)
+// ShowLoginPage renders the login page
+func ShowLoginPage(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	user := getUserFromSession(r)
+	data := LoginPageData{
+		Title:      "Login",
+		IsLoggedIn: user != nil,
+		Username:   "",
+	}
+	if user != nil && user.Username.Valid {
+		data.Username = user.Username.String
+	}
+	tmpl := templates.Lookup("login.html")
+	if err := tmpl.Execute(w, data); err != nil {
+		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+	}
 }
 
-func LoginUser(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		email := c.PostForm("email")
-		password := c.PostForm("password")
+// LoginUser handles user login and session creation
+func LoginUser(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if err := r.ParseForm(); err != nil {
+			renderError(w, "Bad Request")
+			return
+		}
+
+		email := r.FormValue("email")
+		password := r.FormValue("password")
 
 		var userID int
 		var passwordHash string
@@ -35,13 +61,31 @@ func LoginUser(db *sql.DB) gin.HandlerFunc {
 		err := db.QueryRow(`SELECT id, password_hash FROM users WHERE email = ?`, email).
 			Scan(&userID, &passwordHash)
 		if err != nil {
-			c.HTML(http.StatusUnauthorized, "login.html", LoginPageData{Error: "Invalid email or password"})
+			tmpl := templates.Lookup("login.html")
+			data := LoginPageData{
+				Title:      "Login",
+				IsLoggedIn: false,
+				Username:   "",
+				Error:      "Invalid email or password",
+			}
+			if err := tmpl.Execute(w, data); err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			}
 			return
 		}
 
 		// Check password
 		if err := bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(password)); err != nil {
-			c.HTML(http.StatusUnauthorized, "login.html", LoginPageData{Error: "Invalid email or password"})
+			tmpl := templates.Lookup("login.html")
+			data := LoginPageData{
+				Title:      "Login",
+				IsLoggedIn: false,
+				Username:   "",
+				Error:      "Invalid email or password",
+			}
+			if err := tmpl.Execute(w, data); err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			}
 			return
 		}
 
@@ -50,15 +94,23 @@ func LoginUser(db *sql.DB) gin.HandlerFunc {
 		_, err = db.Exec("INSERT INTO sessions (user_id, session_token, created_at) VALUES (?, ?, ?)",
 			userID, sessionToken, time.Now())
 		if err != nil {
-			c.HTML(http.StatusInternalServerError, "login.html", LoginPageData{Error: "Could not create session"})
+			tmpl := templates.Lookup("login.html")
+			data := LoginPageData{
+				Title:      "Login",
+				IsLoggedIn: false,
+				Username:   "",
+				Error:      "Could not create session",
+			}
+			if err := tmpl.Execute(w, data); err != nil {
+				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			}
 			return
 		}
 
 		// Set session cookie
-		cookiejar.SetSessionCookie(c, sessionToken)
+		cookiejar.SetSessionCookie(w, sessionToken)
 
-		c.Redirect(http.StatusSeeOther, "/")
+		// Redirect to homepage
+		http.Redirect(w, r, "/", http.StatusSeeOther)
 	}
 }
-
-// passwordHash	is read a hash from DB

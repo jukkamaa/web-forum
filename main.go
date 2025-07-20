@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"os"
 
 	"literary-lions/cookiejar"
 	"literary-lions/handlers"
@@ -76,7 +77,7 @@ func initDB() {
 	// Create sessions table with on delete cascade
 	sessionsTableQuery := `CREATE TABLE IF NOT EXISTS sessions (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
-		user_id INTEGER NOT NOT NULL,
+		user_id INTEGER NOT NULL,
 		session_token TEXT NOT NULL UNIQUE,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
 		FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE 
@@ -283,10 +284,24 @@ func main() {
 		},
 	}
 	var err error
-	templates, err = template.New("").Funcs(tmplFuncMap).ParseGlob("Frontend/html/*")
+	templates, err = template.New("").Funcs(tmplFuncMap).ParseGlob("Frontend/html/*.html")
 	if err != nil {
 		log.Fatal("Failed to load templates:", err)
 	}
+	if templates == nil {
+		log.Fatal("Templates is nil after ParseGlob")
+	}
+	// Log available templates for debugging
+	availableTemplates := templates.Templates()
+	if len(availableTemplates) == 0 {
+		log.Fatal("No templates loaded from Frontend/html/*.html")
+	}
+	for _, tmpl := range availableTemplates {
+		log.Printf("Loaded template: %s", tmpl.Name())
+	}
+
+	// Initialize handlers with templates
+	handlers.InitTemplates(templates)
 
 	// Create HTTP multiplexer
 	mux := http.NewServeMux()
@@ -309,7 +324,7 @@ func main() {
 
 	// Content creation routes
 	mux.HandleFunc("/create", handlers.ShowCreateNotePage(db))
-	mux.HandleFunc("/filter_search", handlers.ShowFilterSearchPage(db))
+	mux.HandleFunc("/filter_search", handlers.SearchPage(db)) // Updated to SearchPage
 	mux.HandleFunc("/search", handlers.SearchPage(db))
 	mux.HandleFunc("/post/", handlers.ShowPostPage(db))
 	mux.HandleFunc("/categories/", func(w http.ResponseWriter, r *http.Request) {
@@ -330,7 +345,11 @@ func main() {
 	mux.HandleFunc("/reply/like/", handlers.ToggleReplyLike(db))
 	mux.HandleFunc("/reply/dislike/", handlers.ToggleReplyDislike(db))
 
-	port := ":8080"
+	// Use environment variable for port
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = ":8080"
+	}
 	log.Printf("Server is running on http://localhost%s", port)
 	if err := http.ListenAndServe(port, handler); err != nil {
 		log.Fatalf("Error starting server: %s", err)
