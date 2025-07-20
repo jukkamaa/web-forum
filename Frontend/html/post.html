@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-    {{ template "head.html" . }}
-
+{{ template "head.html" . }}
 <body>
     {{ template "header.html" . }}
     {{ template "sidebar.html" . }}
@@ -19,10 +18,10 @@
                     <p>
                         {{ range .Categories }}
                             {{ if eq .Name $.Category }}
-                                <span class="category-badge" style="background-color: {{ .Color }};">{{ .Name }}</span>  
+                                <span class="category-badge" style="background-color: '{{ .Color }}';">{{ .Name }}</span>  
                             {{ end }}
                         {{ end }}
-                        {{ if eq .replies 0 }}replies{{ else }}{{ .replies }} replies{{ end }} • {{ .likes }} likes • {{ .CreatedAt.Format "02.01.06 15:04" }}
+                        {{ if eq .Replies 0 }}replies{{ else }}{{ .Replies }} replies{{ end }} • {{ .Likes }} likes • {{ .CreatedAt.Format "02.01.06 15:04" }}
                     </p>
                     <hr>
                 </div>
@@ -31,29 +30,31 @@
                     <div class="row">
                         <div class="col-auto">
                             <img src="{{ .ProfilePicture }}" class="squad-circle">
-                    </div>
+                        </div>
                         <div class="col">
-                        <div class="post-content-row1">
-                                <h5 class="mb-0">{{ if .username }}{{ .username }}{{ else }}User{{ end }}</h5>
-                                <small class="text-light">{{ .days_ago }}</small>
-                        </div>
-                        <div class="post-content-row2">
-                            <p>{{ .PostContent }}</p>
-                        </div>
-                        <div class="post-content-row3">
+                            <div class="post-content-row1">
+                                <h5 class="mb-0">{{ if .Username }}{{ .Username }}{{ else }}User{{ end }}</h5>
+                                <small class="text-light">{{ .DaysAgo }}</small>
+                            </div>
+                            <div class="post-content-row2">
+                                <p>{{ .PostContent }}</p>
+                            </div>
+                            <div class="post-content-row3">
                                 <div class="like-container">
                                     <form method="POST" action="/post/{{ .PostID }}/like" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ .CSRFToken }}">
                                         <button type="submit" class="btn btn-link p-0 like-btn text-decoration-none text-light">
                                             <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
-                                            <span>{{ .likes }}</span>
+                                            <span>{{ .Likes }}</span>
                                         </button>
                                     </form>
                                 </div>
                                 <div class="dislike-container">
                                     <form method="POST" action="/post/{{ .PostID }}/dislike" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ .CSRFToken }}">
                                         <button type="submit" class="btn btn-link p-0 like-btn text-decoration-none text-light">
                                             <img src="/assets/like2.png" alt="Dislike" style="width: 20px; height: 20px; rotate: 180deg;">
-                                            <span>{{ .dislikes }}</span>
+                                            <span>{{ .Dislikes }}</span>
                                         </button>
                                     </form>
                                 </div>                            
@@ -64,10 +65,10 @@
             </div>
             <div class="replies-container">
                 <div class="replies-header text-decoration-none text-light">
-                    <p class="text-white fw-semibold">{{ if eq .replies 0 }}replies{{ else }}{{ .replies }} replies{{ end }} </p>
+                    <p class="text-white fw-semibold">{{ if eq .Replies 0 }}replies{{ else }}{{ .Replies }} replies{{ end }}</p>
                 </div>
                 <br>
-                {{ range $index, $reply := .Replies }}
+                {{ range $index, $reply := .ReplyList }}
                 <div class="replies-content">
                     <div class="row">
                         <div class="col-auto">
@@ -84,6 +85,7 @@
                             <div class="replies-content-row3">
                                 <div class="like-container">
                                     <form method="POST" action="/reply/{{ $reply.ID }}/like" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ $.CSRFToken }}">
                                         <button type="submit" class="btn btn-link p-0 like-btn text-decoration-none text-light">
                                             <img src="/assets/like2.png" alt="Like" style="width: 20px; height: 20px;">
                                             <span>{{ $reply.Likes }}</span>
@@ -92,13 +94,14 @@
                                 </div>
                                 <div class="dislike-container">
                                     <form method="POST" action="/reply/{{ $reply.ID }}/dislike" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ $.CSRFToken }}">
                                         <button type="submit" class="btn btn-link p-0 like-btn text-decoration-none text-light">
                                             <img src="/assets/like2.png" alt="Dislike" style="width: 20px; height: 20px; rotate: 180deg;">
                                             <span>{{ $reply.Dislikes }}</span>
                                         </button>
                                     </form>
                                 </div>
-                        </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -109,31 +112,31 @@
                 {{ end }}
             </div>
             <div class="post-last-row d-flex justify-content-between">
-                 <a href="/" class="text-light text-decoration-none"><img src="/assets/back.png" alt="Return" style="width: 20px; height: 20px;">return</a>
-                 {{ if .ShowReplyForm }}
-                 <a href="/post/{{ .PostID }}" class="text-light text-decoration-none">
-                     <img src="/assets/close.png" alt="Cancel" style="width: 20px; height: 20px;"> cancel
-                 </a>
-                 {{ else }}
-                 <a href="/post/{{ .PostID }}?reply=true" class="text-light text-decoration-none">
-                     <img src="/assets/reply.png" alt="Reply" style="width: 20px; height: 20px;"> reply
-                 </a>
-                 {{ end }}
-             </div>
-             {{ if .ShowReplyForm }}
+                <a href="/" class="text-light text-decoration-none"><img src="/assets/back.png" alt="Return" style="width: 20px; height: 20px;">return</a>
+                {{ if .ShowReplyForm }}
+                <a href="/post/{{ .PostID }}" class="text-light text-decoration-none">
+                    <img src="/assets/close.png" alt="Cancel" style="width: 20px; height: 20px;"> cancel
+                </a>
+                {{ else }}
+                <a href="/post/{{ .PostID }}?reply=true" class="text-light text-decoration-none">
+                    <img src="/assets/reply.png" alt="Reply" style="width: 20px; height: 20px;"> reply
+                </a>
+                {{ end }}
+            </div>
+            {{ if .ShowReplyForm }}
             <div class="reply-form">
-                 <h5>Reply</h5>
-                 <form action="/post/{{ .PostID }}/reply" method="POST">
-                     <textarea name="reply" placeholder="Reply to the post" required autofocus></textarea>
-                     <div class="mt-2">
-                         <button type="submit" class="btn btn-dark">Reply</button>
-                         <a href="/post/{{ .PostID }}" class="btn btn-secondary ms-2">Cancel</a>
-                     </div>
+                <h5>Reply</h5>
+                <form action="/post/{{ .PostID }}/reply" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ .CSRFToken }}">
+                    <textarea name="reply" placeholder="Reply to the post" required autofocus></textarea>
+                    <div class="mt-2">
+                        <button type="submit" class="btn btn-dark">Reply</button>
+                        <a href="/post/{{ .PostID }}" class="btn btn-secondary ms-2">Cancel</a>
+                    </div>
                 </form>
             </div>
-             {{ end }}
+            {{ end }}
         </div>
     </div>
-
 </body>
 </html>

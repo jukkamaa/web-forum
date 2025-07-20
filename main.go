@@ -317,7 +317,7 @@ func main() {
 	mux.HandleFunc("/", handlers.ListNotes(db))
 	// User profile routes
 	mux.HandleFunc("/register", handlers.ShowRegisterUserPage)
-	mux.HandleFunc("/login", handlers.ShowLoginPage)
+	mux.HandleFunc("/login", handlers.ShowLoginPage(db))
 	mux.HandleFunc("/logout", handlers.LogoutUser(db))
 	mux.HandleFunc("/profile", handlers.ShowProfilePage(db))
 	mux.HandleFunc("/profile/edit", handlers.ShowEditProfilePage(db))
@@ -326,7 +326,7 @@ func main() {
 	mux.HandleFunc("/create", handlers.ShowCreateNotePage(db))
 	mux.HandleFunc("/filter_search", handlers.SearchPage(db)) // Updated to SearchPage
 	mux.HandleFunc("/search", handlers.SearchPage(db))
-	mux.HandleFunc("/post/", handlers.ShowPostPage(db))
+	mux.HandleFunc("/post/{id}", handlers.ShowPostPage(db))
 	mux.HandleFunc("/categories/", func(w http.ResponseWriter, r *http.Request) {
 		categoryName := strings.TrimPrefix(r.URL.Path, "/categories/")
 		http.Redirect(w, r, "/?category="+categoryName, http.StatusFound)
@@ -339,11 +339,11 @@ func main() {
 	mux.HandleFunc("/profile/edit/post", handlers.EditProfile(db))
 	mux.HandleFunc("/create/post", handlers.CreateNote(db))
 	mux.HandleFunc("/notes/", handlers.DeleteNote(db))
-	mux.HandleFunc("/post/like/", handlers.ToggleLike(db))
-	mux.HandleFunc("/post/dislike/", handlers.ToggleDislike(db))
-	mux.HandleFunc("/post/reply/", handlers.CreateReply(db))
-	mux.HandleFunc("/reply/like/", handlers.ToggleReplyLike(db))
-	mux.HandleFunc("/reply/dislike/", handlers.ToggleReplyDislike(db))
+	mux.HandleFunc("/post/{id}/like", handlers.ToggleLike(db))
+	mux.HandleFunc("/post/{id}/dislike", handlers.ToggleDislike(db))
+	mux.HandleFunc("/post/{id}/reply", handlers.CreateReply(db))
+	mux.HandleFunc("/reply/{id}/like", handlers.ToggleReplyLike(db))
+	mux.HandleFunc("/reply/{id}/dislike", handlers.ToggleReplyDislike(db))
 
 	// Use environment variable for port
 	port := os.Getenv("PORT")

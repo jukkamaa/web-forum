@@ -5,6 +5,7 @@ import (
 	"literary-lions/cookiejar"
 	"net/http"
 	"time"
+	"log"
 
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
@@ -12,30 +13,46 @@ import (
 
 // LoginPageData holds data for the login page
 type LoginPageData struct {
-	Title      string
-	IsLoggedIn bool
-	Username   string
-	Error      string
+	Title           string
+	IsLoggedIn      bool
+	Username        string
+	Error           string
+	user            *User // For header.html
+	NotificationCount int
+	Notifications    []Notification
+	Categories       []Category
 }
 
-// ShowLoginPage renders the login page
-func ShowLoginPage(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	user := getUserFromSession(r)
-	data := LoginPageData{
-		Title:      "Login",
-		IsLoggedIn: user != nil,
-		Username:   "",
-	}
-	if user != nil && user.Username.Valid {
-		data.Username = user.Username.String
-	}
-	tmpl := templates.Lookup("login.html")
-	if err := tmpl.Execute(w, data); err != nil {
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+func ShowLoginPage(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		user := getUserFromSession(r)
+		if user != nil {
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+			return
+		}
+		data := LoginPageData{
+			Title:           "Login",
+			IsLoggedIn:      false,
+			Username:        "",
+			user:            nil,
+			NotificationCount: 0,
+			Notifications:   nil,
+			Categories:      getCategories(db),
+		}
+		tmpl := templates.Lookup("login.html")
+		if tmpl == nil {
+			log.Printf("Template login.html not found")
+			http.Error(w, "Internal Server Error: Template not found", http.StatusInternalServerError)
+			return
+		}
+		if err := tmpl.Execute(w, data); err != nil {
+			log.Printf("Error rendering login.html: %v", err)
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+		}
 	}
 }
 
