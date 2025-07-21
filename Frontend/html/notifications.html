@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+{{ template "head.html" . }}
+
+<body>
+    {{ template "header.html" . }}
+    {{ template "sidebar.html" . }}
+
+    <!-- Sidebar Toggle Button -->
+    <button class="btn sidebar-toggle" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
+        <img src="/assets/side-nav.png" alt="Menu" width="20" height="20">
+    </button>
+
+    <div class="page-container">
+        <div class="container">
+            <div class="card-primary">
+                <!-- Table Header -->
+                <div class="card-header-primary">
+                    <div class="row align-items-center py-2">
+                        <div class="col-12">
+                            <p class="mb-0 text-header">All notifications</p>
+                        </div>
+                    </div>
+                </div>
+
+                {{ if .Notifications }}
+                <!-- Table Body -->
+                <div class="card-body p-0"> 
+                    {{ range .Notifications }}
+                    <div class="border-bottom border-secondary">
+                        <div class="row align-items-center p-3">
+                            <!-- Topic Column -->
+                            <div class="col-8">
+                                <div class="d-flex align-items-start">
+                                    <!-- Post Content -->
+                                    <div class="flex-grow-1">
+                                       <h6 class="mb-1 fw-semibold text-tertiary">{{ .Message }}</h6>
+                                       <a href="/post/{{ .PostID }}" class="text-decoration-none text-tertiary">View Post</a>
+                                       {{ if .ReplyID }}
+                                        • <a href="/post/{{ .PostID }}#reply-{{ .ReplyID }}"
+                                            class="text-decoration-none text-tertiary">View Reply</a>
+                                        {{ end }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Replies Column -->
+                            <div class="col-2 text-center">
+                                {{ if not .IsRead }}
+                                    <form action="/notification/{{ .ID }}/read" method="POST" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ $.CSRFToken }}">
+                                        <button type="submit"
+                                            class="btn btn-outline-primary btn-sm me-2 text-decoration-none">Mark as Read</button>
+                                    </form>
+                                {{ end }}
+                                <br>
+                            </div>
+
+                            <!-- Activity Column -->
+                            <div class="col-2 text-center">
+                                <span class="text-primary card-activity-val">{{ if .DaysAgo }}{{ .DaysAgo }} days ago{{ else }}Today{{ end }} •</span>
+                                <br>
+                            </div>
+                        </div>
+                    </div>
+                {{ end }}
+
+                {{ else }}
+                <!-- Table Body -->
+                <div class="card-body p-0"> 
+                    <div class="border-bottom border-secondary">
+                        <div class="row align-items-center p-3">
+                            <p class="text-muted">No notifications yet.</p>
+                        </div>
+                    </div>
+                </div>
+                {{ end }}
+</body>
+
+</html>

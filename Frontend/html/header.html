@@ -49,10 +49,13 @@
                     
                     {{ range .Notifications }}
                     <li>
-                        <a class="dropdown-item notification-item text-decoration-none" href="{{ .LinkURL }}">
+                        <a class="dropdown-item notification-item text-decoration-none {{ if .IsRead }}read{{ else }}unread{{ end }}" 
+                           href="{{ if .ReplyID }}/post/{{ .PostID }}#reply-{{ .ReplyID }}{{ else }}/post/{{ .PostID }}{{ end }}">
                             <div class="notification-content">
                                 <strong>{{ .Message }}</strong>
-                                <small class="text-muted d-block">{{ .TimeAgo }}</small>
+                                <small class="text-muted d-block">
+                                    {{ if .DaysAgo }}{{ .DaysAgo }} days ago{{ else }}Today{{ end }}
+                                </small>
                             </div>
                         </a>
                     </li>

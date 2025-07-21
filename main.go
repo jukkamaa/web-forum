@@ -321,6 +321,8 @@ func main() {
 	mux.HandleFunc("/logout", handlers.LogoutUser(db))
 	mux.HandleFunc("/profile", handlers.ShowProfilePage(db))
 	mux.HandleFunc("/profile/edit", handlers.ShowEditProfilePage(db))
+	mux.HandleFunc("/notifications", handlers.ShowNotificationsPage(db))
+	mux.HandleFunc("/notification/{id}/read", handlers.MarkNotificationRead(db))
 
 	// Content creation routes
 	mux.HandleFunc("/create", handlers.ShowCreateNotePage(db))

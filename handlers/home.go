@@ -12,6 +12,7 @@ import (
 	"time"
 	"sync"
 	"log"
+	"io"
 
 	"github.com/google/uuid"
 )
@@ -61,7 +62,7 @@ type User struct {
 }
 
 // Notification represents a user notification.
-type Notification struct {
+/*type Notification struct {
 	ID        int       `json:"id"`                 // Unique identifier for the notification
 	UserID    int       `json:"user_id"`            // ID of the user receiving the notification
 	Type      string    `json:"type"`               // Type of notification (e.g., "post_like", "reply_like", "post_reply")
@@ -72,6 +73,16 @@ type Notification struct {
 	IsRead    bool      `json:"is_read"`            // Indicates if the notification has been read
 	TimeAgo   string    `json:"time_ago"`           // Human-readable time since notification creation
 	LinkURL   string    `json:"link_url"`           // URL to the related content
+}*/
+type Notification struct {
+    ID        int
+    Type      string
+    Message   string
+    PostID    int
+    ReplyID   *int
+    CreatedAt time.Time
+    IsRead    bool
+    DaysAgo   int
 }
 
 // Global templates variable, initialized in main.go
@@ -131,46 +142,53 @@ func getUserFromSession(r *http.Request) *User {
 // Returns:
 //   - http.HandlerFunc: Handler for the create note page
 func ShowCreateNotePage(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
-			return
-		}
-		// Get authenticated user from session
-		user := getUserFromSession(r)
-		if user == nil {
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
-			return
-		}
+    return func(w http.ResponseWriter, r *http.Request) {
+        log.Printf("ShowCreateNotePage: Method=%s, URL=%s", r.Method, r.URL.Path)
+        if r.Method != http.MethodGet {
+            http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+            return
+        }
+        // Get authenticated user from session
+        user := getUserFromSession(r)
+        if user == nil {
+            http.Redirect(w, r, "/login", http.StatusSeeOther)
+            return
+        }
 
-		// Fetch categories and notifications
-		categories := getCategories(db)
-		notifications := getUserNotifications(db, user.ID)
-		notificationCount := getNotificationCount(db, user.ID)
+        // Fetch categories and notifications
+        categories := getCategories(db)
+        var notifications []Notification
+        var notificationCount int
+        if user != nil {
+            notifications = getUserNotifications(db, user.ID)
+            notificationCount = getNotificationCount(db, user.ID)
+        }
 
-		// Generate CSRF token
-		csrfToken := uuid.NewString()
-		storeCSRFToken(csrfToken)
+        // Generate CSRF token
+        csrfToken := uuid.NewString()
+        storeCSRFToken(csrfToken)
 
-		// Render the create note page
-		tmpl := templates.Lookup("create_n.html")
-		if tmpl == nil {
-			log.Printf("Template create_n.html not found")
-			http.Error(w, "Internal Server Error: Template not found", http.StatusInternalServerError)
-			return
-		}
-		data := map[string]interface{}{
-			"Categories":        categories,
-			"user":              user,
-			"Notifications":     notifications,
-			"NotificationCount": notificationCount,
-			"CSRFToken":         csrfToken,
-		}
-		if err := tmpl.Execute(w, data); err != nil {
-			log.Printf("Error rendering create_n.html: %v", err)
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		}
-	}
+        // Render the create note page
+        tmpl := templates.Lookup("create_n.html")
+        if tmpl == nil {
+            log.Printf("ShowCreateNotePage: Template create_n.html not found")
+            http.Error(w, "Internal Server Error: Template not found", http.StatusInternalServerError)
+            return
+        }
+        data := map[string]interface{}{
+            "Categories":       categories,
+            "user":             user,
+            "Notifications":    notifications,
+            "NotificationCount": notificationCount,
+            "CSRFToken":        csrfToken,
+        }
+        w.Header().Set("Content-Type", "text/html; charset=utf-8")
+        if err := tmpl.Execute(w, data); err != nil {
+            log.Printf("ShowCreateNotePage: Error rendering create_n.html: %v", err)
+            w.WriteHeader(http.StatusInternalServerError)
+            io.WriteString(w, "Internal Server Error")
+        }
+    }
 }
 
 // ShowFilterSearchPage renders the page for filtering and searching notes.
@@ -334,25 +352,26 @@ func CreateNote(db *sql.DB) http.HandlerFunc {
 // Returns:
 //   - http.HandlerFunc: Handler for listing notes
 func ListNotes(db *sql.DB) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
-			return
-		}
-		// Get query parameters for filtering
-		query := r.URL.Query()
-		filterType := query.Get("filter")
-		if filterType == "" {
-			filterType = "latest"
-		}
-		category := query.Get("category")
-		user := getUserFromSession(r)
+    return func(w http.ResponseWriter, r *http.Request) {
+        log.Printf("ListNotes: Method=%s, URL=%s", r.Method, r.URL.Path)
+        if r.Method != http.MethodGet {
+            http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+            return
+        }
+        // Get query parameters for filtering
+        query := r.URL.Query()
+        filterType := query.Get("filter")
+        if filterType == "" {
+            filterType = "latest"
+        }
+        category := query.Get("category")
+        user := getUserFromSession(r)
 
-		var notes []Note
+        var notes []Note
 
-		// Handle "liked" filter for authenticated users
-		if filterType == "liked" && user != nil {
-			query := `SELECT notes.id, notes.title, notes.content, notes.category, notes.is_public, notes.created_at, notes.user_id, users.username, users.profile_picture,
+        // Handle "liked" filter for authenticated users
+        if filterType == "liked" && user != nil {
+            query := `SELECT notes.id, notes.title, notes.content, notes.category, notes.is_public, notes.created_at, notes.user_id, users.username, users.profile_picture,
                       COALESCE(like_counts.like_count, 0) as likes,
                       COALESCE(dislike_counts.dislike_count, 0) as dislikes,
                       COALESCE(reply_counts.reply_count, 0) as replies
@@ -363,30 +382,32 @@ func ListNotes(db *sql.DB) http.HandlerFunc {
                       LEFT JOIN (SELECT post_id, COUNT(*) as dislike_count FROM dislikes GROUP BY post_id) dislike_counts ON notes.id = dislike_counts.post_id
                       LEFT JOIN (SELECT post_id, COUNT(*) as reply_count FROM replies GROUP BY post_id) reply_counts ON notes.id = reply_counts.post_id
                       WHERE likes.user_id = ?`
-			args := []interface{}{user.ID, user.ID}
-			if category != "" && category != "categories" {
-				query += " AND notes.category = ?"
-				args = append(args, category)
-			}
-			query += " ORDER BY notes.created_at DESC"
-			rows, err := db.Query(query, args...)
-			if err != nil {
-				renderError(w, "Failed to retrieve liked posts")
-				return
-			}
-			defer rows.Close()
+            args := []interface{}{user.ID, user.ID}
+            if category != "" && category != "categories" {
+                query += " AND notes.category = ?"
+                args = append(args, category)
+            }
+            query += " ORDER BY notes.created_at DESC"
+            rows, err := db.Query(query, args...)
+            if err != nil {
+                log.Printf("ListNotes: Error querying liked posts: %v", err)
+                renderError(w, "Failed to retrieve liked posts")
+                return
+            }
+            defer rows.Close()
 
-			for rows.Next() {
-				var note Note
-				if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.IsPublic, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Dislikes, &note.Replies); err != nil {
-					renderError(w, "Error while scanning liked posts")
-					return
-				}
-				notes = append(notes, note)
-			}
-		} else {
-			// Handle other filters (latest, top, all)
-			query := `SELECT notes.id, notes.title, notes.content, notes.category, notes.is_public, notes.created_at, notes.user_id, users.username, users.profile_picture,
+            for rows.Next() {
+                var note Note
+                if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.IsPublic, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Dislikes, &note.Replies); err != nil {
+                    log.Printf("ListNotes: Error scanning liked posts: %v", err)
+                    renderError(w, "Error while scanning liked posts")
+                    return
+                }
+                notes = append(notes, note)
+            }
+        } else {
+            // Handle other filters (latest, top, all)
+            query := `SELECT notes.id, notes.title, notes.content, notes.category, notes.is_public, notes.created_at, notes.user_id, users.username, users.profile_picture,
                       COALESCE(like_counts.like_count, 0) as likes,
                       COALESCE(dislike_counts.dislike_count, 0) as dislikes,
                       COALESCE(reply_counts.reply_count, 0) as replies
@@ -396,81 +417,90 @@ func ListNotes(db *sql.DB) http.HandlerFunc {
                       LEFT JOIN (SELECT post_id, COUNT(*) as dislike_count FROM dislikes GROUP BY post_id) dislike_counts ON notes.id = dislike_counts.post_id
                       LEFT JOIN (SELECT post_id, COUNT(*) as reply_count FROM replies GROUP BY post_id) reply_counts ON notes.id = reply_counts.post_id
                       WHERE 1=1`
-			args := []interface{}{}
+            args := []interface{}{}
 
-			if category != "" && category != "categories" {
-				query += " AND notes.category = ?"
-				args = append(args, category)
-			}
+            if category != "" && category != "categories" {
+                query += " AND notes.category = ?"
+                args = append(args, category)
+            }
 
-			// Apply sorting based on filter type
-			switch filterType {
-			case "latest":
-				query += " ORDER BY notes.created_at DESC"
-			case "top":
-				query += " ORDER BY like_counts.like_count DESC, notes.created_at DESC"
-			case "all":
-				query += " ORDER BY notes.created_at DESC"
-			default:
-				query += " ORDER BY notes.created_at DESC"
-			}
+            // Apply sorting based on filter type
+            switch filterType {
+            case "latest":
+                query += " ORDER BY notes.created_at DESC"
+            case "top":
+                query += " ORDER BY like_counts.like_count DESC, notes.created_at DESC"
+            case "all":
+                query += " ORDER BY notes.created_at DESC"
+            default:
+                query += " ORDER BY notes.created_at DESC"
+            }
 
-			rows, err := db.Query(query, args...)
-			if err != nil {
-				renderError(w, "Failed to retrieve posts")
-				return
-			}
-			defer rows.Close()
+            rows, err := db.Query(query, args...)
+            if err != nil {
+                log.Printf("ListNotes: Error querying posts: %v", err)
+                renderError(w, "Failed to retrieve posts")
+                return
+            }
+            defer rows.Close()
 
-			for rows.Next() {
-				var note Note
-				if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.IsPublic, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Dislikes, &note.Replies); err != nil {
-					renderError(w, "Error while scanning posts")
-					return
-				}
-				notes = append(notes, note)
-			}
-		}
+            for rows.Next() {
+                var note Note
+                if err := rows.Scan(&note.ID, &note.Title, &note.Content, &note.Category, &note.IsPublic, &note.CreatedAt, &note.UserID, &note.Username, &note.ProfilePicture, &note.Likes, &note.Dislikes, &note.Replies); err != nil {
+                    log.Printf("ListNotes: Error scanning posts: %v", err)
+                    renderError(w, "Error while scanning posts")
+                    return
+                }
+                notes = append(notes, note)
+            }
+        }
 
-		// Fetch categories for sidebar
-		categories := getCategories(db)
+        // Fetch categories for sidebar
+        categories := getCategories(db)
 
-		// Get current category color if a category is selected
-		var currentCategoryColor string
-		if category != "" && category != "categories" {
-			for _, cat := range categories {
-				if cat.Name == category {
-					currentCategoryColor = cat.Color
-					break
-				}
-			}
-		}
+        // Get current category color if a category is selected
+        var currentCategoryColor string
+        if category != "" && category != "categories" {
+            for _, cat := range categories {
+                if cat.Name == category {
+                    currentCategoryColor = cat.Color
+                    break
+                }
+            }
+        }
 
-		// Fetch notifications for authenticated user
-		var notifications []Notification
-		var notificationCount int
-		if user != nil {
-			notifications = getUserNotifications(db, user.ID)
-			notificationCount = getNotificationCount(db, user.ID)
-		}
+        // Fetch notifications for authenticated user
+        var notifications []Notification
+        var notificationCount int
+        if user != nil {
+            notifications = getUserNotifications(db, user.ID)
+            notificationCount = getNotificationCount(db, user.ID)
+        }
 
-		// Render the homepage with notes and filters
-		tmpl := templates.Lookup("home.html")
-		data := map[string]interface{}{
-			"Notes":                notes,
-			"Categories":           categories,
-			"CurrentFilter":        filterType,
-			"CurrentCategory":      category,
-			"CurrentCategoryColor": currentCategoryColor,
-			"user":                 user,
-			"Notifications":        notifications,
-			"NotificationCount":    notificationCount,
-		}
-		if err := tmpl.Execute(w, data); err != nil {
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-			return
-		}
-	}
+        // Render the homepage with notes and filters
+        tmpl := templates.Lookup("home.html")
+        if tmpl == nil {
+            log.Printf("ListNotes: Template home.html not found")
+            http.Error(w, "Internal Server Error: Template not found", http.StatusInternalServerError)
+            return
+        }
+        data := map[string]interface{}{
+            "Notes":                notes,
+            "Categories":           categories,
+            "CurrentFilter":        filterType,
+            "CurrentCategory":      category,
+            "CurrentCategoryColor": currentCategoryColor,
+            "user":                 user,
+            "Notifications":        notifications,
+            "NotificationCount":    notificationCount,
+        }
+        w.Header().Set("Content-Type", "text/html; charset=utf-8")
+        if err := tmpl.Execute(w, data); err != nil {
+            log.Printf("ListNotes: Error rendering home.html: %v", err)
+            w.WriteHeader(http.StatusInternalServerError)
+            io.WriteString(w, "Internal Server Error")
+        }
+    }
 }
 
 // getCategories retrieves all categories from the database.
@@ -531,6 +561,7 @@ func DeleteNote(db *sql.DB) http.HandlerFunc {
 // ShowPostPage displays a specific note and its replies.
 func ShowPostPage(db *sql.DB) http.HandlerFunc {
     return func(w http.ResponseWriter, r *http.Request) {
+        log.Printf("ShowPostPage: Method=%s, URL=%s", r.Method, r.URL.Path)
         if r.Method != http.MethodGet {
             http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
             return
@@ -562,19 +593,20 @@ func ShowPostPage(db *sql.DB) http.HandlerFunc {
         if err == sql.ErrNoRows {
             tmpl := templates.Lookup("404.html")
             if tmpl == nil {
-                log.Printf("Template 404.html not found")
+                log.Printf("ShowPostPage: Template 404.html not found")
                 http.Error(w, "Internal Server Error: Template not found", http.StatusInternalServerError)
                 return
             }
             w.WriteHeader(http.StatusNotFound)
             if err := tmpl.Execute(w, nil); err != nil {
-                log.Printf("Error rendering 404.html: %v", err)
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+                log.Printf("ShowPostPage: Error rendering 404.html: %v", err)
+                w.WriteHeader(http.StatusInternalServerError)
+                io.WriteString(w, "Internal Server Error")
             }
             return
         }
         if err != nil {
-            log.Printf("Error querying post: %v", err)
+            log.Printf("ShowPostPage: Error querying post: %v", err)
             http.Error(w, "Internal Server Error", http.StatusInternalServerError)
             return
         }
@@ -599,7 +631,7 @@ func ShowPostPage(db *sql.DB) http.HandlerFunc {
                 var reply Reply
                 if err := replyRows.Scan(&reply.ID, &reply.PostID, &reply.ReplyUserID, &reply.Content, &reply.CreatedAt, 
                     &reply.ReplyUsername, &reply.ReplyProfilePic, &reply.Likes, &reply.Dislikes); err != nil {
-                    log.Printf("Error scanning reply: %v", err)
+                    log.Printf("ShowPostPage: Error scanning reply: %v", err)
                     continue
                 }
                 reply.DaysAgo = int(time.Since(reply.CreatedAt).Hours() / 24)
@@ -610,7 +642,7 @@ func ShowPostPage(db *sql.DB) http.HandlerFunc {
         // Get authenticated user from session
         user := getUserFromSession(r)
 
-        // Check if replyولهform should be shown
+        // Check if reply form should be shown
         showReplyForm := r.URL.Query().Get("reply") == "true"
 
         // Fetch notifications for authenticated user
@@ -631,35 +663,36 @@ func ShowPostPage(db *sql.DB) http.HandlerFunc {
         // Render the note page
         tmpl := templates.Lookup("post.html")
         if tmpl == nil {
-            log.Printf("Template post.html not found")
+            log.Printf("ShowPostPage: Template post.html not found")
             http.Error(w, "Internal Server Error: Template not found", http.StatusInternalServerError)
             return
         }
         data := map[string]interface{}{
-            "PostID":            note.ID,
-            "PostTitle":         note.Title,
-            "PostContent":       note.Content,
-            "Category":          note.Category,
-            "CreatedAt":         note.CreatedAt,
-            "Categories":        categories,
-            "Replies":           note.Replies,
-            "Likes":             note.Likes,
-            "Dislikes":          note.Dislikes,
-            "ReplyList":         replies,
-            "user":              user,
-            "Username":          note.Username,
-            "UserID":            note.UserID,
-            "ProfilePicture":    note.ProfilePicture,
-            "Notifications":     notifications,
+            "PostID":           note.ID,
+            "PostTitle":        note.Title,
+            "PostContent":      note.Content,
+            "Category":         note.Category,
+            "CreatedAt":        note.CreatedAt,
+            "Categories":       categories,
+            "Replies":          note.Replies,
+            "Likes":            note.Likes,
+            "Dislikes":         note.Dislikes,
+            "ReplyList":        replies,
+            "user":             user,
+            "Username":         note.Username,
+            "UserID":           note.UserID,
+            "ProfilePicture":   note.ProfilePicture,
+            "Notifications":    notifications,
             "NotificationCount": notificationCount,
-            "ShowReplyForm":     showReplyForm,
-            "DaysAgo":           daysAgo,
-            "CSRFToken":         csrfToken,
+            "ShowReplyForm":    showReplyForm,
+            "DaysAgo":          daysAgo,
+            "CSRFToken":        csrfToken,
         }
         w.Header().Set("Content-Type", "text/html; charset=utf-8")
         if err := tmpl.Execute(w, data); err != nil {
-            log.Printf("Error rendering post.html: %v", err)
-			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+            log.Printf("ShowPostPage: Error rendering post.html: %v", err)
+            w.WriteHeader(http.StatusInternalServerError)
+            io.WriteString(w, "Internal Server Error")
         }
     }
 }
@@ -1189,51 +1222,33 @@ func createNotification(db *sql.DB, userID int, notifType, message string, postI
 // Returns:
 //   - []Notification: List of up to 10 recent notifications
 func getUserNotifications(db *sql.DB, userID int) []Notification {
-	var notifications []Notification
+    rows, err := db.Query(`
+        SELECT id, type, message, post_id, reply_id, created_at, is_read
+        FROM notifications
+        WHERE user_id = ?
+        ORDER BY created_at DESC`, userID)
+    if err != nil {
+        log.Printf("getUserNotifications: Error fetching notifications: %v", err)
+        return nil
+    }
+    defer rows.Close()
 
-	query := `SELECT id, user_id, type, message, post_id, reply_id, created_at, is_read 
-              FROM notifications 
-              WHERE user_id = ? 
-              ORDER BY created_at DESC 
-              LIMIT 10`
-	rows, err := db.Query(query, userID)
-	if err != nil {
-		return notifications
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var notif Notification
-		var replyID sql.NullInt64
-		err := rows.Scan(&notif.ID, &notif.UserID, &notif.Type, &notif.Message,
-			&notif.PostID, &replyID, &notif.CreatedAt, &notif.IsRead)
-		if err != nil {
-			continue
-		}
-
-		// Handle nullable reply ID
-		if replyID.Valid {
-			val := int(replyID.Int64)
-			notif.ReplyID = &val
-		}
-
-		// Calculate human-readable time ago
-		hours := int(time.Since(notif.CreatedAt).Hours())
-		if hours < 1 {
-			notif.TimeAgo = "Just now"
-		} else if hours < 24 {
-			notif.TimeAgo = fmt.Sprintf("%d hours ago", hours)
-		} else {
-			days := hours / 24
-			notif.TimeAgo = fmt.Sprintf("%d days ago", days)
-		}
-
-		// Set notification link URL
-		notif.LinkURL = fmt.Sprintf("/post/%d", notif.PostID)
-		notifications = append(notifications, notif)
-	}
-
-	return notifications
+    var notifications []Notification
+    for rows.Next() {
+        var n Notification
+        var replyID sql.NullInt64
+        if err := rows.Scan(&n.ID, &n.Type, &n.Message, &n.PostID, &replyID, &n.CreatedAt, &n.IsRead); err != nil {
+            log.Printf("getUserNotifications: Error scanning notification: %v", err)
+            continue
+        }
+        if replyID.Valid {
+            rID := int(replyID.Int64)
+            n.ReplyID = &rID
+        }
+        n.DaysAgo = int(time.Since(n.CreatedAt).Hours() / 24)
+        notifications = append(notifications, n)
+    }
+    return notifications
 }
 
 // getNotificationCount retrieves the count of unread notifications for a user.
@@ -1250,6 +1265,125 @@ func getNotificationCount(db *sql.DB, userID int) int {
 		return 0
 	}
 	return count
+}
+
+// ShowNotificationsPage displays all notifications for the authenticated user.
+func ShowNotificationsPage(db *sql.DB) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        log.Printf("ShowNotificationsPage: Method=%s, URL=%s", r.Method, r.URL.Path)
+        if r.Method != http.MethodGet {
+            http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+            return
+        }
+
+        // Get authenticated user ID from context
+        userID, ok := cookiejar.GetUserIDFromContext(r)
+        if !ok {
+            log.Printf("ShowNotificationsPage: No user ID in context")
+            http.Redirect(w, r, "/login", http.StatusSeeOther)
+            return
+        }
+
+        // Fetch notifications for the user
+        notifications := getUserNotifications(db, userID)
+
+        // Fetch categories for sidebar
+        categories := getCategories(db)
+
+        // Get authenticated user from session
+        user := getUserFromSession(r)
+
+        // Fetch notification count for header
+        var notificationCount int
+        if user != nil {
+            notificationCount = getNotificationCount(db, user.ID)
+        }
+
+        // Generate CSRF token for mark as read forms
+        csrfToken := uuid.NewString()
+        storeCSRFToken(csrfToken)
+
+        // Render the notifications page
+        tmpl := templates.Lookup("notifications.html")
+        if tmpl == nil {
+            log.Printf("ShowNotificationsPage: Template notifications.html not found")
+            http.Error(w, "Internal Server Error: Template not found", http.StatusInternalServerError)
+            return
+        }
+
+        data := map[string]interface{}{
+            "Notifications":     notifications,
+            "Categories":       categories,
+            "user":             user,
+            "NotificationCount": notificationCount,
+            "CSRFToken":        csrfToken,
+        }
+
+        w.Header().Set("Content-Type", "text/html; charset=utf-8")
+        if err := tmpl.Execute(w, data); err != nil {
+            log.Printf("ShowNotificationsPage: Error rendering notifications.html: %v", err)
+            // Simplified error handling to avoid superfluous WriteHeader
+            w.WriteHeader(http.StatusInternalServerError)
+            io.WriteString(w, "Internal Server Error")
+        }
+    }
+}
+
+// MarkNotificationRead marks a notification as read.
+func MarkNotificationRead(db *sql.DB) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        log.Printf("MarkNotificationRead: Method=%s, URL=%s", r.Method, r.URL.Path)
+        if r.Method != http.MethodPost {
+            http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+            return
+        }
+
+        // Validate CSRF token
+        if err := r.ParseForm(); err != nil {
+            log.Printf("MarkNotificationRead: Error parsing form: %v", err)
+            http.Error(w, "Bad Request", http.StatusBadRequest)
+            return
+        }
+        csrfToken := r.FormValue("csrf_token")
+        if !validateCSRFToken(csrfToken, r) {
+            log.Printf("MarkNotificationRead: Invalid CSRF token")
+            http.Error(w, "Invalid CSRF token", http.StatusForbidden)
+            return
+        }
+
+        // Get authenticated user ID
+        userID, ok := cookiejar.GetUserIDFromContext(r)
+        if !ok {
+            log.Printf("MarkNotificationRead: No user ID in context")
+            http.Redirect(w, r, "/login", http.StatusSeeOther)
+            return
+        }
+
+        // Extract notification ID
+        parts := strings.Split(r.URL.Path, "/")
+        if len(parts) < 3 {
+            log.Printf("MarkNotificationRead: Invalid notification ID")
+            http.Error(w, "Invalid notification ID", http.StatusBadRequest)
+            return
+        }
+        notificationID, err := strconv.Atoi(parts[2])
+        if err != nil {
+            log.Printf("MarkNotificationRead: Invalid notification ID: %v", err)
+            http.Error(w, "Invalid notification ID", http.StatusBadRequest)
+            return
+        }
+
+        // Update notification as read
+        _, err = db.Exec("UPDATE notifications SET is_read = ? WHERE id = ? AND user_id = ?", true, notificationID, userID)
+        if err != nil {
+            log.Printf("MarkNotificationRead: Error updating notification: %v", err)
+            http.Error(w, "Failed to mark notification as read", http.StatusInternalServerError)
+            return
+        }
+
+        // Redirect back to notifications page
+        http.Redirect(w, r, "/notifications", http.StatusSeeOther)
+    }
 }
 
 // renderError is a helper function to render an error page
