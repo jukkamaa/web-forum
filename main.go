@@ -5,8 +5,8 @@ import (
 	"html/template"
 	"log"
 	"net/http"
-	"strings"
 	"os"
+	"strings"
 
 	"literary-lions/cookiejar"
 	"literary-lions/handlers"
