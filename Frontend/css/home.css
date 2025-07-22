@@ -39,6 +39,10 @@
     --profile-edit-form-btn-text: #3C4B35;
 
     --profile-main-border: #c4c9b2;
+
+    --create-page-text: #4b4b4b;
+    --create-page-header: #b39473;
+    --create-page-border: #c6c6c6;
 }
 
 :root {
@@ -309,8 +313,8 @@ html, body {
 }
 
 .btn-form {
-    background-color: var(--button-bg);
-    color: var(--bg-color);
+    background-color: var(--bg-color);
+    color: white;
     border: none;
     border-radius: 2px;
     padding: 15px;
@@ -318,11 +322,31 @@ html, body {
 }
 
 .btn-form:hover {
-    background-color: var(--button-bg) !important;
-    color: var(--bg-color) !important;
-    border-color: var(--button-bg) !important;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    background-color: var(--bg-color);
+    color: var(--button-bg);
+    transform: none;
+    box-shadow: none;
+}
+
+/* Custom styling for create page buttons to ensure consistency */
+.btn-form, .btn-secondary {
+    font-size: 16px;
+    padding: 15px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    border-radius: 8px;
+    border: none;
+    font-weight: 600;
+}
+
+.btn-secondary {
+    background-color: #6c757d;
+    color: white;
+    padding-left: 25px;
+    padding-right: 25px;
 }
 
 /* Card Styles */
@@ -476,9 +500,9 @@ html, body {
 }
 
 .form-card-title {
-    color: var(--bg-color);
+    color: var(--create-page-header);
     font-size: 1.875rem;
-    font-weight: 700;
+    font-weight: 500;
     margin-bottom: 1rem;
 }
 
@@ -488,31 +512,41 @@ html, body {
 }
 
 .form-field-label {
-    color: var(--bg-color);
-    font-weight: 600;
+    color: var(--create-page-text);
+    font-weight: normal;
     margin-bottom: 0.5rem;
 }
 
+.form-check-label {
+    color: var(--create-page-text);
+    font-weight: normal;
+}
+
+/* Dropdown placeholder text color */
+.form-field-input option[disabled] {
+    color: var(--create-page-text);
+}
+
 .form-field-input {
-    border-color: var(--border-color);
+    border-color: var(--create-page-border);
     background-color: var(--white);
     color: var(--bg-color);
 }
 
 .form-field-input:focus {
-    border-color: var(--border-color);
+    border-color: var(--create-page-border);
     box-shadow: 0 0 0 0.2rem rgba(95, 111, 82, 0.25);
 }
 
 .form-textarea {
-    border-color: var(--border-color);
+    border-color: var(--create-page-border);
     background-color: var(--white);
     color: var(--bg-color);
     resize: vertical;
 }
 
 .form-textarea:focus {
-    border-color: var(--border-color);
+    border-color: var(--create-page-border);
     box-shadow: 0 0 0 0.2rem rgba(95, 111, 82, 0.25);
 }
 
@@ -551,6 +585,20 @@ html, body {
     letter-spacing: 0.5px;
     margin-right: 4px;
 }
+
+/* Category badge colors using data attributes */
+.category-badge[data-color="#8B4513"] { background-color: #8B4513; }
+.category-badge[data-color="#9370DB"] { background-color: #9370DB; }
+.category-badge[data-color="#2F4F4F"] { background-color: #2F4F4F; }
+.category-badge[data-color="#E91E63"] { background-color: #E91E63; }
+.category-badge[data-color="#2196F3"] { background-color: #2196F3; }
+.category-badge[data-color="#8B0000"] { background-color: #8B0000; }
+.category-badge[data-color="#DAA520"] { background-color: #DAA520; }
+.category-badge[data-color="#B8860B"] { background-color: #B8860B; }
+.category-badge[data-color="#32CD32"] { background-color: #32CD32; }
+.category-badge[data-color="#663399"] { background-color: #663399; }
+.category-badge[data-color="#FF5722"] { background-color: #FF5722; }
+.category-badge[data-color="#424242"] { background-color: #424242; }
 
 /* Profile page specific styles */
 /* Profile links and nav styling */

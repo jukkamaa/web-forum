@@ -18,7 +18,7 @@
                     <p>
                         {{ range .Categories }}
                             {{ if eq .Name $.Category }}
-                                <span class="category-badge" style="background-color: '{{ .Color }}';">{{ .Name }}</span>  
+                                <span class="category-badge" data-color="{{ .Color }}">{{ .Name }}</span>  
                             {{ end }}
                         {{ end }}
                         {{ if eq .Replies 0 }}replies{{ else }}{{ .Replies }} replies{{ end }} • {{ .Likes }} likes • {{ .CreatedAt.Format "02.01.06 15:04" }}
